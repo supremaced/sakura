@@ -2253,7 +2253,7 @@ function detectLang(t){if(/[а-яё]/i.test(t))return'ru-RU';if(/[぀-ヿ]/.test
 function langFor(c,side){const d=deckById(c.deckId)||{};const l=side==='front'?d.langFront:d.langBack;const t=side==='front'?c.front:c.back;return(!l||l==='auto')?detectLang(t):l}
 let voices=[];function loadVoices(){try{voices=speechSynthesis.getVoices()}catch(e){}}
 if(window.speechSynthesis){loadVoices();speechSynthesis.onvoiceschanged=loadVoices}
-function pickVoice(lang){const base=lang.split('-')[0];const c=voices.filter(v=>v.lang.replace('_','-').toLowerCase().startsWith(base));
+function pickVoice(lang){const base=lang.split('-')[0],all=voices.filter(v=>v.lang.replace('_','-').toLowerCase().startsWith(base)),ok=all.filter(v=>!/^(eddy|flo|grandma|grandpa|reed|rocko|sandy|shelley|albert|bad news|bahh|bells|boing|bubbles|cellos|good news|jester|organ|superstar|trinoids|whisper|wobble|zarvox|fred|junior|kathy|ralph)\b/i.test(v.name)),c=ok.length?ok:all;
  return c.find(v=>v.lang.replace('_','-')===lang&&/premium|enhanced|siri/i.test(v.name))||c.find(v=>v.lang.replace('_','-')===lang&&v.localService)||c.find(v=>v.lang.replace('_','-')===lang)||c[0]}
 function speak(text,lang,{rate,onend}={}){
  if(!window.speechSynthesis){toast('Озвучка недоступна в этом браузере','bad');return}
@@ -2942,11 +2942,13 @@ let tok=0,rec=null,cur=null,tick=null;
 const stop=()=>{tok++;try{speechSynthesis.cancel()}catch(e){}$$('.play.on').forEach(b=>b.classList.remove('on'))};
 function leave(){stop();clearInterval(tick);if(rec){try{rec.r.state!=='inactive'&&rec.r.stop();rec.s.getTracks().forEach(t=>t.stop())}catch(e){}rec=null}}
 /* голоса: женский, мужской и диктор; если голос один, меняем высоту */
-const FEM=/audrey|am[ée]lie|aur[ée]lie|marie|julie|hortense|denise|c[ée]line|google/i,MAS=/thomas|nicolas|jacques|paul|henri|daniel|claude/i;
-function voiceFor(r){const f=voices.filter(v=>/^fr/i.test(v.lang)),fr=f.filter(v=>/FR/.test(v.lang)),L=fr.length?fr:f,w=r==='F'?FEM:MAS,hit=L.find(v=>w.test(v.name)&&/premium|enhanced/i.test(v.name))||L.find(v=>w.test(v.name))||f.find(v=>w.test(v.name));return{v:hit||L[0],p:hit?1:r==='F'?1.18:.82}}
+const FEM=[/audrey|aur[ée]lie|marie|julie|hortense|denise|c[ée]line/i,/google/i,/am[ée]lie/i,/sandy|shelley|flo/i],MAS=[/thomas|nicolas|paul|henri|daniel/i,/jacques/i,/eddy|rocko|reed/i];let noNet=false;
+function voiceFor(r){const f=voices.filter(v=>/^fr/i.test(v.lang)&&(v.localService||(!noNet&&navigator.onLine))).sort((a,b)=>/FR/.test(b.lang)-/FR/.test(a.lang)||/premium|enhanced|siri/i.test(b.name)-/premium|enhanced|siri/i.test(a.name));let hit;for(const w of r==='F'?FEM:MAS)if(hit=f.find(v=>w.test(v.name)))break;return{v:hit||f[0],p:hit?1:r==='F'?1.18:.82}}
 function say(lines,{rate=.92,end}={}){stop();const my=tok;if(!window.speechSynthesis){toast('Озвучка недоступна в этом браузере');return}
   if(voices.length&&!voices.some(v=>/^fr/i.test(v.lang)))toast('На устройстве нет французского голоса. Его можно скачать в настройках: Универсальный доступ, Устный контент');
-  let i=0;const next=()=>{if(my!==tok)return;if(i>=lines.length){end&&end();return}const[r,t]=lines[i++],u=new SpeechSynthesisUtterance(t),k=voiceFor(r);u.lang='fr-FR';if(k.v)u.voice=k.v;u.pitch=k.p;u.rate=rate;u.onend=()=>setTimeout(next,lines.length>1?350:0);u.onerror=()=>{if(my===tok)end&&end()};speechSynthesis.speak(u)};next()}
+  /* по предложению за раз: длинные реплики Chrome иногда обрывает */
+  const parts=lines.flatMap(([r,t],n)=>(t.match(/[^.!?…]+[.!?…]*\s*/g)||[t]).map(x=>x.trim()).filter(Boolean).map((x,j,a)=>[r,x,j===a.length-1&&n<lines.length-1?420:90]));
+  let i=0,retry=0;const next=()=>{if(my!==tok)return;if(i>=parts.length){end&&end();return}const[r,t,gap]=parts[i++],u=new SpeechSynthesisUtterance(t),k=voiceFor(r);u.lang='fr-FR';if(k.v)u.voice=k.v;u.pitch=k.p;u.rate=rate;u.onend=()=>setTimeout(next,gap);u.onerror=()=>{if(my!==tok)return;if(k.v&&!k.v.localService&&!noNet){noNet=true;i--;next()}else if(retry++<1){i--;next()}else end&&end()};speechSynthesis.speak(u)};next()}
 const dl=s=>s.split('|').map(x=>[x[0],x.slice(2)]);
 const mark=(t,evs)=>{let h=esc(t);evs.filter(Boolean).forEach(e=>{h=h.replace(esc(e),m=>`<mark>${m}</mark>`)});return h.replace(/\n/g,'<br>')};
 const L='ABCDEFG';
