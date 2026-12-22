@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Сакура: французские времена</title>
-<meta name="claude:search" content="Тренажёр французских глаголов: passé composé, futur proche и passé récent (passé proche). Нужно открыть скобки и перевести предложение на русский; есть выбор формы, сборка фразы, диктант, тексты, тренажёры на скорость и повторение ошибок. Розовый дизайн с веткой сакуры, которая расцветает от верных ответов, похоже на Quizlet или Anki для спряжения.">
+<meta name="claude:search" content="Тренажёр французских глаголов: passé composé, futur proche, passé récent (passé proche) и impératif. Нужно открыть скобки и перевести предложение на русский; есть выбор формы, сборка фразы, диктант, тексты, тренажёры на скорость и повторение ошибок. Розовый дизайн с веткой сакуры, которая расцветает от верных ответов, похоже на Quizlet или Anki для спряжения.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -108,7 +108,8 @@ textarea{resize:vertical;line-height:1.4}
 .heat .l1{background:color-mix(in srgb,var(--accent) 28%,var(--hover))}.heat .l2{background:color-mix(in srgb,var(--accent) 52%,var(--hover))}.heat .l3{background:color-mix(in srgb,var(--accent) 76%,var(--hover))}.heat .l4{background:var(--accent)}
 .heat .today{box-shadow:inset 0 0 0 1.5px var(--ink)}
 .heat-wrap{flex:1 1 260px;min-width:0;max-width:374px}
-.sec{margin-bottom:46px}
+.jump{display:flex;gap:8px;flex-wrap:wrap;margin:-22px 0 40px}.jump button{display:inline-flex;align-items:center;gap:8px;min-height:40px;border:1px solid var(--line);background:var(--surface);border-radius:20px;padding:0 15px;cursor:pointer;font-size:14px}.jump button:hover{border-color:var(--accent)}.jump i{width:10px;height:10px;border-radius:3px}
+.sec{margin-bottom:46px;scroll-margin-top:20px}
 .sec>h2{margin-bottom:2px}.sec>.muted{margin-bottom:4px}
 .decks{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:28px 18px;padding-top:20px}
 .deck{position:relative;display:flex;flex-direction:column;background:var(--surface);border-radius:3px 14px 14px 14px;padding:18px 18px 16px;text-decoration:none;color:var(--ink);border:1px solid var(--line);min-height:138px;transition:transform .15s,box-shadow .15s}
@@ -124,10 +125,10 @@ textarea{resize:vertical;line-height:1.4}
 .mode svg.i{width:24px;height:24px;color:var(--accent);margin-bottom:6px}
 .mode b{font-weight:600;font-size:15px}.mode small{color:var(--ink2);font-size:13px;line-height:1.35}
 .mode.main{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}.mode.main svg.i,.mode.main small{color:var(--accent-ink)}
-.fast{--n:3;margin-top:16px}
-.fast .mode{display:grid;grid-template-columns:auto 1fr;column-gap:14px;align-items:start}.fast .mode svg.i{grid-row:1/3;margin:2px 0 0}
+.fast{--n:4;margin-top:16px}.fast .mode:first-child{grid-column:span 2}
+.fast .mode{align-content:start;display:grid;grid-template-columns:auto 1fr;column-gap:14px;align-items:start}.fast .mode svg.i{grid-row:1/3;margin:2px 0 0}
 @container main (max-width:900px){.modes{--n:4}.modes .main{grid-column:1/-1}.fast{--n:2}}
-@container main (max-width:560px){.modes{--n:2}.fast{--n:1}.decks{grid-template-columns:1fr 1fr;gap:26px 12px}.deck{padding:14px;min-height:148px}.deck-name{font-size:17px}}
+@container main (max-width:560px){.modes{--n:2}.fast{--n:1}.fast .mode:first-child{grid-column:auto}.decks{grid-template-columns:1fr 1fr;gap:26px 12px}.deck{padding:14px;min-height:148px}.deck-name{font-size:17px}}
 
 /* тема */
 .crumbs{margin:0 0 16px -14px}
@@ -243,7 +244,7 @@ td:last-child{font-family:var(--sans);font-size:14px;color:var(--ink2)}.conj td:
   h1.display{font-size:30px}
   .hero{min-height:0;display:block;padding-top:215px}.hero .branch{width:100%;height:235px}
   .hero-txt{width:auto;padding:14px 20px 22px}.hero-txt h2{font-size:26px}.hero-txt p{max-width:none;margin-bottom:16px}.hero-txt .btn{width:100%}
-  .streak{padding:20px;margin-bottom:36px}.sec{margin-bottom:36px}
+  .streak{padding:20px;margin-bottom:36px}.jump{margin:-18px 0 32px}.sec{margin-bottom:36px}
   .q .body{padding:48px 18px 0;font-size:24px}.idx .hdr{padding-left:18px}.q .big{font-size:32px}
   .story .body{padding:48px 18px 0;font-size:20px}.story .gap{font-size:19px!important}
   .q{min-height:200px;padding-bottom:40px}
@@ -415,7 +416,22 @@ quitter|quitté|a|покидать|er
 décorer|décoré|a|украшать|er
 se retrouver|retrouvé|e|встречаться (по договорённости)|refl
 s'ennuyer|ennuyé|e|скучать|refl
-se recoucher|recouché|e|снова ложиться|refl`.split('\n').forEach(l=>{const[inf,pp,aux,ru,g]=l.split('|');VERBS[inf]={inf,pp,aux,ru,g}});
+se recoucher|recouché|e|снова ложиться|refl
+répéter|répété|a|повторять (слова)|er
+tourner|tourné|a|поворачивать|er
+continuer|continué|a|продолжать|er
+toucher|touché|a|трогать|er
+crier|crié|a|кричать|er
+ajouter|ajouté|a|добавлять|er
+mélanger|mélangé|a|смешивать|er
+verser|versé|a|наливать, насыпать|er
+laisser|laissé|a|оставлять|er
+mentir|menti|a|лгать|irr
+sourire|souri|a|улыбаться|irr
+se taire|tu|e|молчать|refl
+s'asseoir|assis|e|садиться|refl
+s'inquiéter|inquiété|e|волноваться|refl
+se servir|servi|e|угощаться, пользоваться|refl`.split('\n').forEach(l=>{const[inf,pp,aux,ru,g]=l.split('|');VERBS[inf]={inf,pp,aux,ru,g}});
 
 /* ============ ФРАЗЫ ДЛЯ ГЕНЕРАТОРА (только добавлять в конец: номера входят в сохранённый прогресс) ============
  инфинитив | хвост | русский хвост | прош. м[/ж/мн] | будущее 1ед,2ед,3мн (или все 6) | инф. сов. | инф. несов.[:прош.] | флаги
@@ -510,6 +526,137 @@ s'endormir|devant la télé|перед телевизором|заснул|за�
 se souvenir|de cette histoire|эту историю|вспомнил|вспомню,вспомнишь,вспомнят|вспомнить|вспоминать|P
 se baigner|dans la mer|в море|искупался|искупаюсь,искупаешься,искупаются|искупаться|купаться|i`
 .split('\n').map((l,i)=>{const[inf,tail,rt,past,fut,pi,ii,fl]=l.split('|');return{i,inf,tail,rt,past,fut:fut.split(','),pi,ii,fl:fl||'',v:VERBS[inf]}});
+
+/* ============ IMPÉRATIF ============ формы tu, nous, vous; глаголы на -er строятся по правилу */
+const IMF={};
+`manger|mange|mangeons|mangez
+ranger|range|rangeons|rangez
+mélanger|mélange|mélangeons|mélangez
+commencer|commence|commençons|commencez
+acheter|achète|achetons|achetez
+se lever|lève|levons|levez
+se promener|promène|promenons|promenez
+répéter|répète|répétons|répétez
+s'inquiéter|inquiète|inquiétons|inquiétez
+envoyer|envoie|envoyons|envoyez
+payer|{paie/paye}|payons|payez
+essayer|{essaie/essaye}|essayons|essayez
+aller|va|allons|allez
+finir|finis|finissons|finissez
+choisir|choisis|choisissons|choisissez
+remplir|remplis|remplissons|remplissez
+réfléchir|réfléchis|réfléchissons|réfléchissez
+attendre|attends|attendons|attendez
+vendre|vends|vendons|vendez
+répondre|réponds|répondons|répondez
+rendre|rends|rendons|rendez
+descendre|descends|descendons|descendez
+perdre|perds|perdons|perdez
+dormir|dors|dormons|dormez
+servir|sers|servons|servez
+se servir|sers|servons|servez
+sortir|sors|sortons|sortez
+partir|pars|partons|partez
+mentir|mens|mentons|mentez
+faire|fais|faisons|faites
+prendre|prends|prenons|prenez
+apprendre|apprends|apprenons|apprenez
+mettre|mets|mettons|mettez
+lire|lis|lisons|lisez
+écrire|écris|écrivons|écrivez
+s'inscrire|inscris|inscrivons|inscrivez
+dire|dis|disons|dites
+boire|bois|buvons|buvez
+ouvrir|ouvre|ouvrons|ouvrez
+offrir|offre|offrons|offrez
+traduire|traduis|traduisons|traduisez
+courir|cours|courons|courez
+peindre|peins|peignons|peignez
+venir|viens|venons|venez
+revenir|reviens|revenons|revenez
+croire|crois|croyons|croyez
+sourire|souris|sourions|souriez
+se taire|tais|taisons|taisez
+s'asseoir|{assieds/assois}|{asseyons/assoyons}|{asseyez/assoyez}
+être|sois|soyons|soyez
+avoir|aie|ayons|ayez
+savoir|sache|sachons|sachez
+vouloir|veuille|veuillons|veuillez`.split('\n').forEach(l=>{const a=l.split('|');IMF[a[0]]=a.slice(1)});
+Object.values(VERBS).forEach(v=>{const b=v.inf.replace(/^(se |s')/,'');if(!IMF[v.inf]&&/er$/.test(b)){const s=b.slice(0,-2);IMF[v.inf]=[s+'e',s+'ons',s+'ez']}});
+/* какие фразы генератора годятся для просьбы: сов. и несов. повелительное; A — только утверждение, N — без nous */
+`manger|une pomme|съешь|ешь
+acheter|du pain|купи|покупай
+regarder|un film|посмотри|смотри
+écouter|de la musique|послушай|слушай
+préparer|le dîner|приготовь|готовь
+téléphoner|à un ami|позвони|звони
+trouver|un bon restaurant|найди|ищи|A
+visiter|un musée|посети|посещай|A
+travailler|à la bibliothèque|поработай|работай
+réviser|la grammaire|повтори|повторяй
+chanter|une chanson|спой|пой
+jouer|au tennis|поиграй|играй
+parler|avec le professeur|поговори|говори
+inviter|la voisine|пригласи|приглашай
+fermer|la fenêtre|закрой|закрывай
+commencer|un nouveau livre|начни|начинай
+terminer|ce travail|закончи|заканчивай
+laver|la voiture|помой|мой
+ranger|la chambre|убери|убирай
+payer|l'addition|оплати|оплачивай
+envoyer|un message|отправь|отправляй
+réserver|une table|забронируй|бронируй
+donner|l'adresse au chauffeur|дай|давай
+essayer|ce manteau|примерь|примеряй
+dessiner|un chat|нарисуй|рисуй
+déjeuner|au café|пообедай|обедай
+finir|ce projet|закончи|заканчивай
+choisir|un cadeau|выбери|выбирай
+remplir|le formulaire|заполни|заполняй
+réfléchir|à ce problème|подумай|думай
+attendre|le bus|подожди|жди
+vendre|la vieille voiture|продай|продавай
+répondre|à la question|ответь|отвечай
+rendre|les livres à la bibliothèque|верни|возвращай
+dormir|chez des amis|переночуй|ночуй
+servir|le thé|подай|подавай
+faire|la vaisselle|помой|мой
+faire|les courses|сделай|делай
+prendre|un taxi|возьми|бери
+apprendre|un poème|выучи|учи
+mettre|la table|накрой|накрывай
+lire|le journal|прочитай|читай
+écrire|une lettre|напиши|пиши
+dire|la vérité|скажи|говори
+boire|un café|выпей|пей
+ouvrir|la porte|открой|открывай
+offrir|des fleurs à maman|подари|дари
+traduire|le texte|переведи|переводи
+courir|dans le parc|побегай|бегай
+peindre|le mur|покрась|крась
+aller|au cinéma|сходи|ходи
+partir|en vacances|поезжай|уезжай
+venir|à la fête|приходи|приходи|N
+revenir|de Paris|вернись|возвращайся|N
+entrer|dans le magasin|зайди|заходи
+sortir|de la maison|выйди|выходи
+monter|sur le toit|поднимись|поднимайся
+descendre|à la cave|спустись|спускайся
+rester|à la maison|останься|оставайся
+rentrer|à la maison|вернись|возвращайся
+retourner|à l'université|вернись|возвращайся
+passer|chez le médecin|зайди|заходи
+se lever|à sept heures|встань|вставай
+se réveiller|à huit heures|проснись|просыпайся|N
+se coucher|à minuit|ляг|ложись
+s'habiller|chaudement|оденься|одевайся
+se promener|dans le parc|погуляй|гуляй
+se reposer|à la campagne|отдохни|отдыхай
+s'amuser|à la fête|повеселись|веселись
+se préparer|pour l'examen|подготовься|готовься
+s'inscrire|à un cours de danse|запишись|записывайся
+s'installer|dans un nouvel appartement|поселись|селись|A
+se baigner|dans la mer|искупайся|купайся`.split('\n').forEach(l=>{const[inf,tail,pf,im,fl]=l.split('|');const p=PHR.find(x=>x.inf===inf&&x.tail===tail);p.imp={pf,im,fl:fl||''}});
 
 /* ============ АВТОРСКИЕ ПРЕДЛОЖЕНИЯ ============
  [ответ|что в скобках]; (e) — необязательно, но показываем; <e> — необязательно и не показываем; {а/б} — варианты перевода */
@@ -760,7 +907,82 @@ Il y a deux ans, mes cousins [sont venus|venir] à Moscou.=Два года на�
 Bravo ! Tu [viens de réussir|réussir] ton permis !={Браво/Молодец/Поздравляю}! Ты только что {сдала/сдал/получила/получил} {на права/права}!
 Ferme les yeux, [je vais te donner|je, te donner] ton cadeau.=Закрой глаза, я {сейчас дам тебе/дам тебе/подарю тебе/вручу тебе} {твой /}подарок.
 Samedi dernier, ils [se sont couchés|se coucher] à trois heures.=В прошлую субботу они легли{ спать/} в три часа{ ночи/}.
-Ce soir, on [va se reposer|se reposer].=Сегодня вечером мы {отдохнём/будем отдыхать}.`
+Ce soir, on [va se reposer|se reposer].=Сегодня вечером мы {отдохнём/будем отдыхать}.`,
+'im-er':`[Parle|tu, parler] plus lentement, s'il te plaît !=Говори {медленнее/помедленнее}, пожалуйста!
+[Ferme|tu, fermer] la porte, il fait froid !=Закрой дверь, {холодно/на улице холодно}!
+[Écoutez|vous, écouter] bien la consigne.={Внимательно/Хорошо} {слушайте/послушайте} задание.
+[Regarde|tu, regarder] ces cerisiers en fleurs !={Посмотри/Смотри/Взгляни} на {эти цветущие вишни/эту цветущую сакуру/эти вишни в цвету}!
+[Dansons|nous, danser] !={Давай потанцуем/Давайте потанцуем/Потанцуем/Давай танцевать/Давайте танцевать}!
+[Mangeons|nous, manger] une glace !={Давай съедим/Давайте съедим/Съедим} мороженое!
+[Commençons|nous, commencer] la leçon.={Давайте начнём/Давай начнём/Начнём} урок.
+[Achète|tu, acheter] deux baguettes, s'il te plaît.=Купи два багета, пожалуйста.
+Les enfants, [rangez|vous, ranger] vos jouets !=Дети, {уберите/соберите} {свои /}игрушки!
+[Répète|tu, répéter] après moi.={Повтори/Повторяй} за мной.
+[Téléphone|tu, téléphoner] à ta grand-mère ce soir.=Позвони {своей /}бабушке сегодня вечером.
+[Tournez|vous, tourner] à gauche, puis [continuez|vous, continuer] tout droit.={Поверните/Поворачивайте} налево, {потом/затем} {идите/продолжайте идти/езжайте/двигайтесь} прямо.`,
+'im-ir':`[Prends|tu, prendre] ton parapluie, il pleut !=Возьми{ свой/} зонт, {идёт дождь/на улице дождь}!
+[Attendez|vous, attendre] une minute !=Подождите {минуту/минутку/одну минуту}!
+[Finis|tu, finir] tes devoirs avant le film.={Закончи/Доделай/Сделай} {уроки/домашнее задание/свои уроки/свою домашнюю работу} {до фильма/перед фильмом}.
+[Fais|tu, faire] attention !={Будь осторожна/Будь осторожен/Осторожно/Осторожнее/Будь внимательна/Будь внимательнее}!
+[Dites|vous, dire] la vérité.={Скажите/Говорите} правду.
+[Viens|tu, venir] avec nous !={Пойдём/Пошли/Идём/Приходи/Иди/Поехали} с нами!
+[Allons|nous, aller] au théâtre samedi !={Давай пойдём/Давайте пойдём/Пойдём/Давай сходим/Давайте сходим/Сходим} в театр в субботу!
+[Va|tu, aller] chercher du pain.={Сходи/Иди/Пойди} за хлебом.
+[Ouvrez|vous, ouvrir] vos livres à la page dix.=Откройте{ свои/} {учебники/книги} на {десятой странице/странице десять}.
+[Faites|vous, faire] un vœu !=Загадайте желание!
+[Choisis|tu, choisir] une couleur.={Выбери/Выбирай} цвет.
+[Buvez|vous, boire] beaucoup d'eau.=Пейте {много/больше/побольше} воды.
+[Lisons|nous, lire] ce texte ensemble.={Давайте/Давай/} {прочитаем/почитаем} этот текст вместе.`,
+'im-irr':`[Sois|tu, être] sage !=Будь {послушной/послушным/умницей/паинькой/хорошей девочкой}!
+[Soyez|vous, être] prudents sur la route.=Будьте {осторожны/осторожными/аккуратны/внимательны} {на дороге/в дороге/на дорогах}.
+[Soyons|nous, être] optimistes !={Давайте будем/Давай будем/Будем} оптимистами!
+[N'aie pas|tu, ne pas avoir] peur !=Не бойся!
+[Ayez|vous, avoir] confiance en vous.={Верьте в себя/Поверьте в себя/Будьте уверены в себе}.
+[Aie|tu, avoir] un peu de patience.={Наберись терпения/Наберись немного терпения/Имей немного терпения/Прояви немного терпения/Потерпи немного}.
+[Ayons|nous, avoir] du courage !={Давайте будем смелыми/Давай будем смелыми/Будем смелыми/Наберёмся смелости/Наберёмся мужества}!
+[Sache|tu, savoir] que je t'aime.=Знай, что я {тебя люблю/люблю тебя}.
+[Sachez|vous, savoir] que le musée est fermé le mardi.={Знайте/Имейте в виду}, что {музей закрыт/музей не работает} {по вторникам/во вторник}.
+[Veuillez|vous, vouloir] patienter, s'il vous plaît.={Подождите/Будьте добры, подождите}, пожалуйста.
+[Veuillez|vous, vouloir] fermer la porte.={Будьте добры, закройте/Закройте, пожалуйста,/Будьте любезны, закройте} дверь.
+[Ne sois pas|tu, ne pas être] triste.=Не {грусти/печалься/расстраивайся/будь грустной/будь грустным}.
+[Ne soyez pas|vous, ne pas être] en retard !=Не {опаздывайте/опоздайте}!`,
+'im-neg':`[Ne touche pas|tu, ne pas toucher] ce gâteau !=Не трогай этот торт!
+[Ne fumez pas|vous, ne pas fumer] ici.={Не курите здесь/Не курите тут}.
+[N'oublie pas|tu, ne pas oublier] tes clés !=Не {забудь/забывай}{ свои/} ключи!
+[Ne crie pas|tu, ne pas crier], le bébé dort.=Не кричи, {малыш/ребёнок} спит.
+[Ne perdons pas|nous, ne pas perdre] de temps.={Давай не будем/Давайте не будем/Не будем} терять {время/времени}.
+[N'ouvrez pas|vous, ne pas ouvrir] la fenêtre.=Не открывайте окно.
+[Ne dis rien|tu, ne rien dire] à Paul, c'est une surprise.=Ничего не говори Полю, это сюрприз.
+[Ne mens jamais|tu, ne jamais mentir] à tes amis.=Никогда не {ври/лги} {своим /}друзьям.
+[N'attendez plus|vous, ne plus attendre] !=Больше не ждите!
+[Ne va pas|tu, ne pas aller] trop vite.=Не {иди слишком быстро/езжай слишком быстро/спеши/торопись слишком}.
+[Ne mangez pas|vous, ne pas manger] trop de chocolat.=Не ешьте слишком много шоколада.
+[Ne pleure pas|tu, ne pas pleurer], tout va bien.=Не плачь, всё {хорошо/в порядке}.`,
+'im-refl':`[Dépêche-toi|tu, se dépêcher], on va être en retard !={Поторопись/Торопись/Поспеши}, {опоздаем/мы опаздываем/сейчас опоздаем}!
+[Lève-toi|tu, se lever], il est midi !={Вставай/Встань/Поднимайся}, {полдень/уже полдень/двенадцать часов/уже двенадцать}!
+[{Asseyez/Assoyez}-vous|vous, s'asseoir], je vous en prie.={Садитесь/Присаживайтесь/Сядьте}, {пожалуйста/прошу вас/прошу}.
+[Promenons-nous|nous, se promener] au bord de la mer.={Давай/Давайте/} погуляем {у моря/по берегу моря/на берегу моря/вдоль моря}.
+[Ne t'inquiète pas|tu, ne pas s'inquiéter] !=Не {волнуйся/беспокойся/переживай}!
+[Repose-toi|tu, se reposer] bien ce week-end.=Хорошо {отдохни/отдыхай} {в эти выходные/на выходных/в выходные/на этих выходных}.
+[Habillez-vous|vous, s'habiller] chaudement, il neige.={Оденьтесь/Одевайтесь} {тепло/потеплее/теплее}, {идёт снег/на улице снег}.
+[Ne vous couchez pas|vous, ne pas se coucher] trop tard.=Не ложитесь{ спать/} слишком поздно.
+[Tais-toi|tu, se taire] !={Замолчи/Молчи/Помолчи}!
+[Amusez-vous|vous, s'amuser] bien !={Хорошо повеселитесь/Повеселитесь/Веселитесь/Хорошо проведите время}!
+[Ne nous disputons pas|nous, ne pas se disputer].={Давай не будем/Давайте не будем/Не будем} ссориться.
+[Sers-toi|tu, se servir], c'est pour toi.={Угощайся/Бери}, это {тебе/для тебя}.`,
+'im-pron':`Ce livre ? [Lis-le|tu, le lire] !=Эта книга? {Прочитай/Прочти/Читай} её!
+La fenêtre ? [Ferme-la|tu, la fermer], s'il te plaît.=Окно? Закрой его, пожалуйста.
+Tes parents ? [Téléphone-leur|tu, leur téléphoner] !=Твои родители? Позвони им!
+[Donne-moi|tu, me donner] ta main.=Дай мне{ свою/ твою/} руку.
+[Dites-lui|vous, lui dire] la vérité.=Скажите {ему/ей} правду.
+Le cinéma ? [Vas-y|tu, y aller] sans moi.=Кино? {Иди/Сходи/Пойди} {туда /}без меня.
+Des fraises ? [Manges-en|tu, en manger] !=Клубника? {Ешь/Поешь/Съешь/Ешь её/Поешь её/Угощайся}!
+[Ne le dis pas|tu, ne pas le dire] à Marie.=Не говори {этого /это /об этом /}Мари.
+Les billets ? [Achetons-les|nous, les acheter] ce soir.=Билеты? {Давай/Давайте/} купим их сегодня вечером.
+[Aidez-moi|vous, m'aider], s'il vous plaît !=Помогите{ мне/}, пожалуйста!
+Mon secret ? [Ne le raconte pas|tu, ne pas le raconter] !=Мой секрет? Не рассказывай {его/о нём/его никому}!
+Le gâteau ? [Donne-le-moi|tu, me le donner] !=Торт? {Дай/Отдай} его мне!
+[Attends-nous|tu, nous attendre] devant la gare.={Подожди/Жди} нас {перед вокзалом/у вокзала}.`
 };
 
 /* ============ ТЕКСТЫ ============ */
@@ -820,10 +1042,30 @@ Il [vient d'acheter|acheter|только что] une bague.=Он только ч
 Ce soir, il [va inviter|inviter|скоро] Anna au restaurant.=Сегодня вечером он пригласит Анну в ресторан.
 Il [va lui poser|lui poser|скоро] une question très importante.=Он {задаст ей/ей задаст} очень важный вопрос.
 Anna [vient de comprendre|comprendre|только что], mais elle [ne va rien dire|ne rien dire|скоро].=Анна только что {поняла/всё поняла}, но {ничего не скажет/она ничего не скажет}.
-Ils [vont être|être|скоро] très heureux.=Они будут очень {счастливы/счастливыми}.`}
+Ils [vont être|être|скоро] très heureux.=Они будут очень {счастливы/счастливыми}.`},
+{id:'crepes',name:'Блины по-французски',sub:'Рецепт в impératif, на vous',im:1,c:'#6C9BC4',lines:`[Prenez|vous, prendre] un grand bol et [versez|vous, verser] la farine.=Возьмите большую миску и {насыпьте/всыпьте} муку.
+[Ajoutez|vous, ajouter] trois œufs et un peu de sucre.=Добавьте три яйца и немного сахара.
+[Mélangez|vous, mélanger] bien, mais [ne vous dépêchez pas|vous, ne pas se dépêcher].=Хорошо {перемешайте/смешайте/размешайте}, но не {торопитесь/спешите}.
+[Versez|vous, verser] le lait et [n'oubliez pas|vous, ne pas oublier] le sel.={Влейте/Налейте/Вылейте} молоко и не забудьте {соль/про соль}.
+[Laissez|vous, laisser] reposer la pâte une heure.={Дайте тесту отдохнуть/Дайте тесту постоять/Оставьте тесто отдыхать/Оставьте тесто на} час.
+[Soyez|vous, être] patients !=Будьте {терпеливы/терпеливыми}!
+[Faites|vous, faire] chauffer la poêle et [mettez|vous, mettre] du beurre.={Разогрейте/Нагрейте} сковороду и {положите/добавьте} {сливочное масло/масло/масла}.
+[Retournez|vous, retourner] la crêpe et [n'ayez pas|vous, ne pas avoir] peur !=Переверните блин и не бойтесь!
+[Invitez|vous, inviter] vos amis et [{asseyez/assoyez}-vous|vous, s'asseoir] à table.=Пригласите {своих /}друзей и {садитесь/сядьте} за стол.
+[Mangez|vous, manger] les crêpes bien chaudes !=Ешьте блины {горячими/пока они горячие/пока горячие/очень горячими}!`},
+{id:'examen',name:'Записка перед экзаменом',sub:'Советы подруги, на tu',im:1,c:'#6C9BC4',lines:`[Lève-toi|tu, se lever] tôt et [prends|tu, prendre] un bon petit-déjeuner.={Встань/Вставай} {рано/пораньше} и {хорошо позавтракай/хорошенько позавтракай/съешь хороший завтрак}.
+[Mets|tu, mettre] ta robe préférée.={Надень/Надевай} {своё /}любимое платье.
+[N'oublie pas|tu, ne pas oublier] ton stylo et ton passeport.=Не {забудь/забывай} {ручку и паспорт/свою ручку и паспорт/свою ручку и свой паспорт}.
+[Lis|tu, lire] bien les questions et [réponds|tu, répondre] calmement.={Внимательно/Хорошо} {прочитай/читай} вопросы и {отвечай/ответь} спокойно.
+[N'aie pas|tu, ne pas avoir] peur du professeur.=Не бойся {преподавателя/учителя/преподавательницу}.
+[Ne regarde pas|tu, ne pas regarder] ton téléphone !=Не смотри {в телефон/в свой телефон/на телефон/на свой телефон}!
+[Souris|tu, sourire] et [crois|tu, croire] en toi.={Улыбнись/Улыбайся} и {верь/поверь} в себя.
+Après l'examen, [téléphone-moi|tu, me téléphoner].=После экзамена позвони мне.
+[Repose-toi|tu, se reposer], [mange|tu, manger] du chocolat et [sois|tu, être] fière de toi !={Отдохни/Отдыхай}, {съешь/ешь/поешь} {шоколад/шоколада/шоколадку} и {гордись/будь горда} собой!`}
 ];
 
 /* ============ ТЕМЫ ============ */
+const imEr=i=>/er$/.test(i)&&i!=='aller'&&!/^(se |s')/.test(i);
 const ex=(a,b)=>`<li><span class="serif">${a}</span><span>${b}</span></li>`;
 const TOPICS=[
 {id:'pc-er',t:'pc',name:'Глаголы на -er',sub:'parler, manger, regarder',g:p=>p.v.g==='er',f:'a',rule:`<p>Avoir в настоящем времени + причастие: <b>-er</b> меняется на <b>-é</b>.</p><ul>${ex('je parle → j\'ai parlé','я говорила')}${ex('nous avons mangé','мы поели')}</ul><p>Причастие с avoir не меняется: elle <b>a mangé</b>, ils <b>ont mangé</b>.</p>`},
@@ -845,11 +1087,18 @@ const TOPICS=[
 {id:'pr-de',t:'pr',name:'De или d\'',sub:'je viens d\'arriver',g:p=>/^[aeiouéêh]/.test(p.inf)||p.i%4===0&&p.v.g!=='refl',f:'a',rule:`<p>Перед гласной и немой h <b>de</b> превращается в <b>d'</b>.</p><ul>${ex('je viens d\'arriver','я только что приехала')}${ex('je viens de partir','я только что ушла')}</ul>`},
 {id:'pr-refl',t:'pr',name:'Возвратные глаголы',sub:'je viens de me lever',g:p=>p.v.g==='refl',f:'a',rule:`<p>Местоимение стоит после <b>de</b>, перед инфинитивом. De здесь не сокращается: дальше идёт согласная m, t, s, n или v.</p><ul>${ex('je viens de me lever','я только что встала')}${ex('elle vient de s\'habiller','она только что оделась')}</ul>`},
 {id:'pr-pron',t:'pr',name:'С местоимениями',sub:'je viens de le voir',rule:`<p>Местоимение стоит между <b>de</b> и инфинитивом. Перед y и en: <b>d'y</b>, <b>d'en</b>. De и le не сливаются в du.</p><ul>${ex('je viens de le voir','я только что его видела')}${ex('il vient d\'en acheter','он только что купил')}</ul>`},
+{id:'im-er',t:'im',name:'Глаголы на -er',sub:'parle, parlons, parlez',g:p=>imEr(p.inf),f:'a',rule:`<p>Берём настоящее время для tu, nous, vous и убираем подлежащее. У глаголов на -er в форме tu пропадает <b>-s</b>.</p><ul>${ex('tu parles → Parle !','Говори!')}${ex('nous parlons → Parlons !','Давай поговорим!')}${ex('vous parlez → Parlez !','Говорите!')}</ul><p>Без -s также <b>va</b>, <b>ouvre</b>, <b>offre</b>.</p>`},
+{id:'im-ir',t:'im',name:'Глаголы на -ir, -re и другие',sub:'finis, attends, prends, va',g:p=>p.v.g!=='refl'&&!imEr(p.inf),f:'a',rule:`<p>Форма такая же, как в настоящем времени, и <b>-s сохраняется</b>: finis, attends, prends, fais, viens.</p><ul>${ex('finis, finissons, finissez','finir')}${ex('prends, prenons, prenez','prendre')}${ex('fais, faisons, faites','faire')}${ex('dis, disons, dites','dire')}${ex('va, allons, allez','aller')}</ul>`},
+{id:'im-irr',t:'im',name:'Être, avoir, savoir, vouloir',sub:'sois, aie, sache, veuillez',rule:`<p>Четыре особых глагола, их формы нужно запомнить.</p><ul>${ex('sois, soyons, soyez','être')}${ex('aie, ayons, ayez','avoir')}${ex('sache, sachons, sachez','savoir')}${ex('veuille, veuillons, veuillez','vouloir')}</ul><p><b>Veuillez</b> + инфинитив: очень вежливая просьба, «будьте добры».</p>`},
+{id:'im-neg',t:'im',name:'Отрицание',sub:'ne parle pas !',g:p=>true,f:'n',rule:`<p><b>Ne</b> стоит перед глаголом, <b>pas</b>, <b>jamais</b>, <b>rien</b> или <b>plus</b> после него.</p><ul>${ex('Ne crie pas !','Не кричи!')}${ex('N\'ouvrez pas !','Не открывайте!')}${ex('Ne dis rien !','Ничего не говори!')}</ul>`},
+{id:'im-refl',t:'im',name:'Возвратные глаголы',sub:'lève-toi, ne te lève pas',g:p=>p.v.g==='refl',f:'a',rule:`<p>В утверждении местоимение уходит <b>после глагола</b> через дефис, а te превращается в <b>toi</b>. В отрицании оно возвращается на место.</p><ul>${ex('Lève-toi !','Ne te lève pas !')}${ex('Levons-nous !','Ne nous levons pas !')}${ex('Levez-vous !','Ne vous levez pas !')}</ul>`},
+{id:'im-pron',t:'im',name:'С местоимениями',sub:'donne-moi, vas-y',rule:`<p>В утверждении местоимение стоит <b>после глагола</b> через дефис: me становится <b>moi</b>. В отрицании местоимение стоит перед глаголом.</p><ul>${ex('Regarde-le !','Ne le regarde pas !')}${ex('Donne-moi ta main !','Дай мне руку!')}${ex('Donne-le-moi !','сначала le, la, les, потом moi, lui, leur')}${ex('Vas-y ! Manges-en !','перед y и en -s возвращается')}</ul>`},
 {id:'mix-3',t:'mix',name:'Три времени подряд',sub:'всё вперемешку',g:p=>true,f:'a',rule:`<p>Под предложением есть подсказка о смысле, а время ты выбираешь сама.</p><ul>${ex('уже было','passé composé: j\'ai mangé')}${ex('скоро','futur proche: je vais manger')}${ex('только что','passé récent: je viens de manger')}</ul>`},
 {id:'mix-ctx',t:'mix',name:'Время по ситуации',sub:'подсказка спрятана в контексте',rule:`<p>Ищи слова-маркеры и смотри на смысл.</p><ul>${ex('hier, il y a deux ans, en 1991','passé composé')}${ex('demain, ce soir, la semaine prochaine','futur proche')}${ex('результат ещё виден прямо сейчас','passé récent')}</ul>`}
 ];
-const TENSE={pc:{n:'Passé composé',s:'что случилось',c:'#D6336C'},fp:{n:'Futur proche',s:'что вот-вот будет',c:'#8FB35A'},pr:{n:'Passé récent',s:'что только что было',c:'#A8508F'},mix:{n:'Микс',s:'все времена вместе',c:'#E9A23B'}};
-const CUE={pc:'уже было',fp:'скоро',pr:'только что'};
+const TENSE={pc:{n:'Passé composé',s:'что случилось',c:'#D6336C'},fp:{n:'Futur proche',s:'что вот-вот будет',c:'#8FB35A'},pr:{n:'Passé récent',s:'что только что было',c:'#A8508F'},im:{n:'Impératif',s:'просьбы, советы и приказы',c:'#6C9BC4'},mix:{n:'Микс',s:'все времена вместе',c:'#E9A23B'}};
+const GROUPS=['pc','fp','pr','im','mix'];
+const CUE={pc:'уже было',fp:'скоро',pr:'только что',im:'просьба или совет'};
 
 /* ============ ВСПОМОГАТЕЛЬНОЕ ============ */
 const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
@@ -881,6 +1130,18 @@ const SUBJ={
 const SK=Object.keys(SUBJ);
 const isRefl=inf=>/^(se |s')/.test(inf),bare=inf=>inf.replace(/^(se |s')/,'');
 function agree(pp,agr){if(/s$/.test(pp))agr=agr.replace(/<e>\(s\)|\(s\)/,'').replace(/^<e>s$/,'<es>').replace(/^s$/,'');return pp+agr}
+/* повелительная форма: варианты для tu, nous, vous */
+const IP={tu:0,nous:1,vous:2},IPR=['toi','nous','vous'],IPN=['te','nous','vous'];
+function imper(v,sk,neg){const k=IP[sk],f=IMF[v.inf][k];
+  return expand(f).map(x=>isRefl(v.inf)?(neg?'ne '+elide(IPN[k],x)+' pas':x+'-'+IPR[k]):neg?elide('ne',x)+' pas':x)}
+const te=s=>/ся$/.test(s)?s.slice(0,-2)+'тесь':/сь$/.test(s)?s.slice(0,-2)+'тесь':s+'те';
+const ADDR={tu:[['',''],['Marie','Мари'],['Paul','Поль']],nous:[['',''],['Les amis','друзья']],vous:[['',''],['Les enfants','дети'],['Madame','мадам']]};
+function genImp(pi,sk,f,mi){const ph=PHR[pi];if(!ph||!ph.imp||!(sk in IP))return null;const neg=f==='n',[af,ar]=ADDR[sk][mi]||ADDR[sk][0],tail=negTail(ph,neg),pre=af?af+', ':'';
+  const acc=imper(ph.v,sk,neg).map(x=>pre?x:cap(x)),{pf,im}=ph.imp,fu=fut6(ph.fut)[3],imi=ph.ii.split(':')[0],dav=ar?'{Давайте/Давай}':'{Давай/Давайте}';
+  let vs;if(sk==='nous')vs=neg?[dav+' не будем '+imi,'не будем '+imi]:[dav+' '+fu,fu];
+  else{const w=sk==='vous'?te:x=>x;vs=neg?['не '+w(im),'не '+w(pf)]:[w(pf),w(im)]}
+  const line=v=>(ar?ar+', '+v.replace(/\{Давайте\/Давай\}/,'{давайте/давай}'):v)+' '+ph.rt+'!';
+  return{id:['g',pi,SK.indexOf(sk),'im',f,mi].join('.'),t:'im',pre,post:' '+tail+' !',ans:acc[0],acc,label:sk+', '+(neg?'ne pas ':'')+ph.inf,inf:ph.inf,ru:cap(primary(line(vs[0]))),ruAcc:vs.flatMap(v=>expand(line(v))),cue:CUE.im,S:SUBJ[sk]}}
 /* форма без подлежащего; для je добавляется само je */
 function conj(v,sk,t,neg){
   const S=SUBJ[sk],p=S.p,rf=isRefl(v.inf),b=bare(v.inf);let out;
@@ -905,7 +1166,7 @@ const MARK={pc:[['Hier','вчера'],['Hier soir','вчера вечером'],
 const negTail=(ph,neg)=>neg&&ph.v.aux==='a'?ph.tail.replace(/^(une|un|des|du|de la|de l')\s*/,(m,x,o,s)=>/^[aeéèêiouhâ]/.test(s.slice(m.length))?"d'":'de '):ph.tail;
 
 /* id вида g.номер.лицо.время.форма.маркер — по нему предложение восстанавливается целиком */
-function genItem(pi,sk,t,f,mi){
+function genItem(pi,sk,t,f,mi){if(t==='im')return genImp(pi,sk,f,mi);
   const ph=PHR[pi],S=SUBJ[sk];if(!ph||!S)return null;const neg=f==='n',q=f==='q',[mf,mr]=MARK[t][mi]||MARK[t][0];
   const c=conj(ph.v,sk,t,neg);
   let tail=negTail(ph,neg),rt=ph.rt;if(t==='pr'&&ph.fl.includes('T')){tail='';rt=''}
@@ -921,10 +1182,11 @@ function genItem(pi,sk,t,f,mi){
   else vs=['только что '+gend(pf,g),'только что '+gend(im,g)];
   const line=v=>[mr&&!q?mr:'',S.ru,q?mr:'',v,rt].filter(Boolean).join(' ')+(q?'?':'.');
   return{id:['g',pi,SK.indexOf(sk),t,f,mi].join('.'),t,pre,post,ans:primary(ans),acc:expand(ans),label,inf,ru:cap(primary(line(vs[0]))),ruAcc:vs.flatMap(v=>expand(line(v))),cue:CUE[t],S}}
-const okTense=(ph,t)=>!(t==='fp'&&ph.fl.includes('P'))&&!(t==='pr'&&ph.fl.includes('R'));
+const okTense=(ph,t)=>t==='im'?!!ph.imp:!(t==='fp'&&ph.fl.includes('P'))&&!(t==='pr'&&ph.fl.includes('R'));
 const QS=['tu','il','elle','vous','ils','elles','Marie','Paul'];
 function randGen(top,t,used){
   t=t||(top.t==='mix'?pick(['pc','fp','pr']):top.t);const f=top.f||'a';
+  if(t==='im'){const all=PHR.filter(p=>p.imp&&top.g(p)&&!(f==='n'&&p.imp.fl.includes('A'))),l=all.filter(p=>!(used&&used.has(p.i))),ph=pick(l.length?l:all);used&&used.add(ph.i);const sk=pick(ph.imp.fl.includes('N')?['tu','vous']:['tu','nous','vous']);return genItem(ph.i,sk,t,f,Math.floor(Math.random()*ADDR[sk].length))}
   const ps=PHR.filter(p=>top.g(p)&&okTense(p,t)&&!(used&&used.has(p.i)));const ph=pick(ps.length?ps:PHR.filter(p=>top.g(p)&&okTense(p,t)));
   used&&used.add(ph.i);const sk=pick(f==='q'?QS:SK);
   return genItem(ph.i,sk,t,f,ph.fl.includes('d')?0:Math.floor(Math.random()*MARK[t].length))}
@@ -933,14 +1195,15 @@ function randGen(top,t,used){
 function tenseOf(a){a=a.toLowerCase().replace(/'/g,"' ");
   if(/\b(viens|vient|venons|venez|viennent) (de|d')/.test(a))return'pr';
   if(/\b(vais|vas|va|allons|allez|vont)\b/.test(a)&&/(er|ir|re|oir)\)?$/.test(a.trim()))return'fp';return'pc'}
-const CLEAN=l=>l.replace(/^je, /,'').replace(/^(ne |n')(pas encore|pas|jamais|rien|plus) /,'').replace(/^(déjà|bien|beaucoup|mal|trop|enfin|vite|peu|souvent|presque|toujours|assez|bientôt), /,'').replace(/^(les|leur|le|la|lui|me la|me|te|t'|l'|y|en|nous) ?(?=\S)/,(m,x,o,s)=>VERBS[s]?m:'');
+const CLEAN=l=>{l=l.replace(/^(je|tu|nous|vous), /,'').replace(/^(ne |n')(pas encore|pas|jamais|rien|plus) /,'').replace(/^(déjà|bien|beaucoup|mal|trop|enfin|vite|peu|souvent|presque|toujours|assez|bientôt), /,'');
+  for(let i=0;i<3&&!VERBS[l];i++)l=l.replace(/^(les |leur |le |la |lui |me |te |nous |m'|t'|l'|y |en )/,'');return l};
 function parseCur(line,topic,k){
   const[fr,ru]=line.split('='),parts=[];let last=0;const re=/\[([^\]]+)\]/g;let m;
   while(m=re.exec(fr)){const[a,label,cue]=m[1].split('|');parts.push({before:fr.slice(last,m.index),a,label,cue});last=re.lastIndex}
   const tailT=fr.slice(last);
   // если пропусков несколько, каждый становится отдельным упражнением, остальные заполнены
   return parts.map((p,i)=>{let pre='',post='';parts.forEach((x,j)=>{if(j<i)pre+=x.before+primary(x.a);if(j===i)pre+=x.before;if(j>i)post+=x.before+primary(x.a)});post+=tailT;
-    const start=!pre.trim(),t=tenseOf(primary(p.a)),inf=CLEAN(p.label);
+    const start=!pre.trim(),t=topic.startsWith('im-')||/^(tu|nous|vous), /.test(p.label)?'im':tenseOf(primary(p.a)),inf=CLEAN(p.label);
     return{id:'c.'+topic+'.'+hash(fr)+(i?'-'+i:''),line:hash(fr),topic,t,pre,post,ans:primary(p.a),acc:expand(p.a),label:p.label,inf,ru:primary(ru),ruAcc:expand(ru),cue:p.cue||CUE[t],start}})}
 const POOL={},BYID={},STORY={};
 for(const k in CUR)POOL[k]=CUR[k].split('\n').flatMap(l=>parseCur(l,k));
@@ -949,6 +1212,7 @@ TEXTS.forEach(x=>{STORY[x.id]=x.lines.split('\n').map(l=>parseCur(l,'t-'+x.id))}
 function itemById(id){if(BYID[id])return BYID[id];const a=id.split('.');return a[0]==='g'?genItem(+a[1],SK[+a[2]],a[3],a[4],+a[5]):null}
 const topicOf=it=>{if(it.topic&&!it.topic.startsWith('t-'))return it.topic;
   const f=it.id[0]==='g'?it.id.split('.')[4]:'a',v=VERBS[it.inf];
+  if(it.t==='im')return f==='n'||/ ne /.test(' '+it.label)?'im-neg':/^(être|avoir|savoir|vouloir)$/.test(it.inf)?'im-irr':v?.g==='refl'?'im-refl':/-/.test(it.ans)?'im-pron':imEr(it.inf)?'im-er':'im-ir';
   if(f!=='a')return it.t+'-'+(f==='n'?'neg':'q');
   if(it.t==='pc')return{er:'pc-er',ir:'pc-ir',irr:'pc-irr',e:'pc-etre',refl:'pc-refl'}[v?.g]||'pc-er';
   return it.t+(v?.g==='refl'?'-refl':'-aff')};
@@ -963,10 +1227,25 @@ function matchForm(u,it,N){
     if(/^j'|^je /.test(y)&&x===y.replace(/^j'|^je /,''))return true;
     if(x.length>y.length&&x.endsWith(y)&&/[ ']/.test(x[x.length-y.length-1])){const h=x.slice(0,-y.length).trim();return!!h&&(' '+pre).replace(/'/g,"' ").trim().endsWith(h.replace(/'/g,"' ").trim())}
     return false})}
-function checkForm(u,it){if(!nf(u))return'';if(matchForm(u,it,nf))return'ok';if(matchForm(u,it,na))return'accent';return'no'}
+function checkForm(u,it){if(!nf(u))return'';if(matchForm(u,it,nf))return'ok';if(matchForm(u,it,na))return'accent';if(it.t==='im'&&matchForm(u,it,s=>na(s).replace(/\s*-\s*/g,' ')))return'dash';return'no'}
 
+/* объяснение ошибки в impératif */
+function whyIm(u,it){const x=na(u),k=it.label.split(',')[0],p=IP[k],F=(IMF[it.inf]||[]).map(f=>expand(f).map(na)),neg=/, ne /.test(it.label),rf=isRefl(it.inf),ws=x.split(/[ '-]/),all=F.flat(),pron=/-/.test(it.ans);
+  if(checkForm(u,it)==='dash')return'Между глаголом и местоимением нужен дефис: '+it.ans+'.';
+  if(/^(tu|je|il|elle) /.test(x)||(/^(nous|vous) /.test(x)&&!neg))return'В impératif подлежащее не ставится, остаётся только глагол.';
+  if(neg){if(!ws.includes('ne')&&!ws.includes('n'))return'Не хватает первой части отрицания: ne или n\'.';const n=['pas','jamais','rien','plus'].find(w=>na(it.ans).split(' ').includes(w));if(n&&!ws.includes(n))return`Не хватает второй части отрицания: ${n}.`;
+    if(/-/.test(x))return'В отрицании местоимение возвращается на место перед глаголом, без дефиса.'}
+  if(F.length){const mine=F[p],o=F.findIndex((f,i)=>i!==p&&f.some(w=>ws.includes(w)));
+    if(k==='tu'&&mine.some(w=>ws.includes(w+'s'))&&!na(it.ans).split(/[ -]/).some(w=>w===mine[0]+'s'))return'В форме tu здесь нет -s на конце: '+expand(IMF[it.inf][0])[0]+'.';
+    if(/(-y|-en)$/.test(it.ans)&&k==='tu')return'Перед y и en в форме tu появляется -s: vas-y, manges-en.';
+    if(ws.includes(na(bare(it.inf))))return`Нужна не начальная форма, а форма для ${k}: ${expand(IMF[it.inf][p])[0]}.`;
+    if(o>=0&&!mine.some(w=>ws.includes(w)))return`Это форма для ${['tu','nous','vous'][o]}, а в скобках стоит ${k}.`;
+    if(!mine.some(w=>ws.includes(w))&&!ws.some(w=>all.includes(w)))return/^(être|avoir|savoir|vouloir)$/.test(it.inf)?`Особый глагол, запомни три формы: ${IMF[it.inf].join(', ')}.`:`Проверь форму: ${it.inf}, ${k} → ${expand(IMF[it.inf][p])[0]}.`}
+  if(neg&&(rf||/, ne \w+ (le|la|les|lui|me|te) /.test(it.label)))return'В отрицании местоимение стоит между ne и глаголом: ne te lève pas.';
+  if(pron)return rf?(k==='tu'?'В утверждении местоимение стоит после глагола через дефис, te превращается в toi: lève-toi.':`В утверждении местоимение ${k} стоит после глагола через дефис: ${k==='nous'?'levons-nous':'levez-vous'}.`):'В утверждении местоимение стоит после глагола через дефис, me превращается в moi: donne-moi.';
+  return'Проверь порядок слов.'}
 /* объяснение ошибки */
-function why(u,it){
+function why(u,it){if(it.t==='im')return whyIm(u,it);
   const a=na(u).replace(/'/g,"' ").split(' '),right=na(it.ans).replace(/'/g,"' ").split(' '),v=VERBS[it.inf],has=l=>a.find(w=>l.map(na).includes(w)),R=l=>right.find(w=>l.map(na).includes(w));
   const name=TENSE[it.t].n,uAl=has(ALLER),uVe=has(VENIR),lastW=a[a.length-1]||'',isInf=/(er|ir|re|oir)$/.test(lastW);
   if(it.t!=='fp'&&uAl&&isInf&&!uVe)return`Получилось futur proche, а здесь нужно ${name.toLowerCase()}: «${it.cue}».`;
@@ -1019,7 +1298,15 @@ function distract(it){
   const v=VERBS[it.inf]||{pp:'',inf:it.inf,aux:'a'},b=bare(it.inf),A=it.ans,out=new Set(),sw=(from,to)=>{for(let i=0;i<6;i++){const re=new RegExp("(^|[ '])"+from[i]+'(?= |$)');if(re.test(A))return A.replace(re,(m,x)=>x+to[i])}return''};
   const fix=s=>s.replace(/(^| )([nmtsj])'(?=[^aeiouyhéèêâîôûœ])/gi,'$1$2e ').replace(/(^| )([nmtsj])e (?=[aeiouyhéèêâîôûœ])/gi,"$1$2'");
   const add=s=>{s=s&&fix(s);if(s&&!it.acc.map(nf).includes(nf(s)))out.add(s)};
-  if(it.t==='pc'){
+  if(it.t==='im'){const F=IMF[it.inf].map(x=>expand(x)[0]),p=IP[it.label.split(',')[0]],up=/^[A-ZÉÈÀ]/.test(A),low=A[0].toLowerCase()+A.slice(1),S=/^(\S*s)-(y|en)$/.test(low)&&low.startsWith(F[p]+'s'),fm=S?F[p]+'s':expand(IMF[it.inf][p]).find(x=>new RegExp("(^|[ '])"+x+'(?=[ -]|$)').test(low))||F[p];
+    const r=(to)=>{let s=low.replace(new RegExp("(^|[ '])"+fm+'(?=[ -]|$)'),(m,x)=>x+to);return up?cap(s):s};
+    if(S)add(r(F[p]));else if(p===0&&!/s$/.test(F[0]))add(r(F[0]+'s'));
+    if(/-toi$/.test(low)){add(up?cap('te '+fm):'te '+fm);add(A.replace(/-toi$/,'-te'))}
+    else if(/-moi$/.test(low))add(A.replace(/-moi$/,'-me'));
+    else if(/-(nous|vous)$/.test(low)&&isRefl(it.inf)){add(A.replace(/-(nous|vous)$/,'-se'));add(A.replace(/-(nous|vous)$/,''))}
+    else if(/^ne? ?'?.*(te|nous|vous|t') ?/.test(low)&&isRefl(it.inf)&&/ne /.test(low))add(up?cap('ne '+fm+'-'+IPR[p]+' pas'):'ne '+fm+'-'+IPR[p]+' pas');
+    add(r(b));F.forEach((f,i)=>{if(i!==p)add(r(f))})}
+  else if(it.t==='pc'){
     const e=A.split(' ').some(w=>ETRE.includes(w.replace(/^.*'/,'')));
     add(e?sw(ETRE,AVOIR):sw(AVOIR,ETRE));
     const ws=A.split(' '),w=ws.pop(),h=ws.join(' ')+' ';
@@ -1145,7 +1432,7 @@ matchMedia('(prefers-color-scheme: dark)').addEventListener('change',applyTheme)
 function renderSide(){const h=location.hash.slice(1)||'home',due=dueList().length,on=k=>h===k?'class="on" aria-current="page"':'';
   $('#side').innerHTML=`<a class="brand" href="#home">${LOGO}<span>Сакура</span></a>
   <nav class="nav"><a href="#home" ${on('home')}>${ic('home')}Главная</a><a href="#day" ${on('day')}>${ic('leaf')}Занятие</a><a href="#mistakes" ${on('mistakes')}>${ic('repeat')}Ошибки${due?`<span class="pill">${due}</span>`:''}</a><a href="#rules" ${on('rules')}>${ic('book')}Правила</a><a href="#options" ${on('options')}>${ic('gear')}Настройки</a></nav>
-  ${['pc','fp','pr','mix'].map(t=>`<div class="side-h"><i style="background:${TENSE[t].c}"></i>${TENSE[t].n}</div><div class="tlist">${TOPICS.filter(x=>x.t===t).map(x=>`<a href="#t-${x.id}" ${on('t-'+x.id)}>${flower(level(x.id))}<span class="nm">${x.name}</span></a>`).join('')}</div>`).join('')}`}
+  ${GROUPS.map(t=>`<div class="side-h"><i style="background:${TENSE[t].c}"></i>${TENSE[t].n}</div><div class="tlist">${TOPICS.filter(x=>x.t===t).map(x=>`<a href="#t-${x.id}" ${on('t-'+x.id)}>${flower(level(x.id))}<span class="nm">${x.name}</span></a>`).join('')}</div>`).join('')}`}
 function go(h){if(location.hash==='#'+h)route();else location.hash=h}
 function route(){const h=location.hash.slice(1)||'home';if(h!=='run')RUN=null;clearInterval(stopT);keyH=null;$$('.modal-back').forEach(m=>m.remove());try{speechSynthesis.cancel()}catch(e){}
   const m=$('#main');scrollTo(0,0);
@@ -1164,11 +1451,12 @@ const isField=e=>e.target.matches&&e.target.matches('input,textarea,select');
 /* ============ ГЛАВНАЯ ============ */
 const FAST={
  bolt:{n:'Молния',s:'60 секунд: сколько форм успеешь',i:'bolt',go:viewBolt},
- chain:{n:'Цепочка',s:'Один глагол сразу в трёх временах',i:'chain',go:viewChain},
- pp:{n:'Причастия',s:'prendre → pris, пока не станет рефлексом',i:'key',go:()=>runQuick('pp')},
+ chain:{n:'Цепочка',s:'Один глагол сразу в трёх временах',i:'chain',go:m=>viewChain(m)},
+ trio:{n:'Три лица',s:'Impératif сразу для tu, nous и vous',i:'flag',go:m=>viewChain(m,true)},
+ pp:{n:'Причастия',s:'prendre → pris, пока не станет рефлексом',i:'book',go:()=>runQuick('pp')},
  aux:{n:'Avoir или être',s:'Вспомогательный глагол за секунду',i:'split',go:()=>runQuick('aux')},
  when:{n:'Какое время?',s:'Русская фраза, три варианта',i:'clock',go:()=>runQuick('when')},
- base:{n:'Опора',s:'aller, venir, avoir, être в настоящем',i:'flag',go:()=>runQuick('base')}};
+ base:{n:'Опора',s:'aller, venir, avoir, être в настоящем',i:'key',go:()=>runQuick('base')}};
 function heat(w){const now=Date.now(),wd=(new Date().getDay()+6)%7;let h='';for(let k=(w-1)*7+wd;k>=0;k--){const t=now-k*DAY,v=DB.log[dayKey(t)]?.n||0;h+=`<i class="${!v?'':v<15?'l1':v<40?'l2':v<80?'l3':'l4'} ${k?'':'today'}" title="${new Date(t).toLocaleDateString('ru-RU',{day:'numeric',month:'long'})}: ${v}"></i>`}return h}
 const deck=t=>{const l=level(t.id),d=DB.top[t.id];return`<a class="deck" href="#t-${t.id}" style="--c:${TENSE[t.t].c}"><span class="tab"></span><div class="deck-name">${t.name}</div><div class="deck-meta">${t.sub}</div><div class="deck-foot">${flower(l)}<span>${d?LVL[l]:'не начато'}</span></div></a>`};
 function viewHome(m){
@@ -1181,9 +1469,11 @@ function viewHome(m){
   <div class="hero-txt"><h2>${full?'Ветка в полном цвету':L.ok?`Раскрылось ${open} из ${BLOOMS} цветков`:'Ветка ждёт первых цветов'}</h2><p>${full?`${L.ok} верных ответов за сегодня. Можно отдыхать или собрать ещё.`:`Верные ответы раскрывают бутоны. До полного цвета ${L.ok?'осталось':'нужно'} ${goal-L.ok}.`}</p>
   <a class="btn primary lg" href="#day">${ic('leaf')}${L.n?'Ещё одно занятие':'Начать занятие'}</a></div></section>
   <section class="streak"><div class="nums"><div><b>${streak()}</b><span>${pl(streak(),'день','дня','дней')} подряд</span></div><div><b>${L.n}</b><span>${pl(L.n,'ответ','ответа','ответов')} сегодня</span></div><div><b>${five}</b><span>из ${TOPICS.length} тем распустились</span></div>${due?`<div class="full"><a class="btn" href="#mistakes">${ic('repeat')}Повторить ошибки: ${due}</a></div>`:''}</div><div class="heat-wrap"><div class="heat"></div></div></section>
+  <nav class="jump" aria-label="Разделы">${GROUPS.map(t=>`<button data-j="${t}"><i style="background:${TENSE[t].c}"></i>${TENSE[t].n}</button>`).join('')}<button data-j="txt"><i style="background:var(--bark)"></i>Тексты</button></nav>
   <section class="sec"><h2>На скорость</h2><p class="muted">Короткие тренажёры, после которых формы вспоминаются сами.</p><div class="modes fast">${Object.entries(FAST).map(([k,f])=>`<a class="mode" href="#fast-${k}">${ic(f.i)}<b>${f.n}</b><small>${f.s}${DB.best[k]?`. Рекорд: ${DB.best[k]}`:''}</small></a>`).join('')}</div></section>
-  ${['pc','fp','pr','mix'].map(t=>`<section class="sec"><h2>${TENSE[t].n}</h2><p class="muted">${cap(TENSE[t].s)}</p><div class="decks">${TOPICS.filter(x=>x.t===t).map(deck).join('')}</div></section>`).join('')}
-  <section class="sec"><h2>Тексты</h2><p class="muted">Открой скобки в истории, потом переведи её.</p><div class="decks">${TEXTS.map(t=>`<a class="deck" href="#text-${t.id}" style="--c:${t.c}"><span class="tab"></span><div class="deck-name">${t.name}</div><div class="deck-meta">${t.sub}</div><div class="deck-foot">${DB.txt[t.id]?`Лучший результат: ${DB.txt[t.id]}%`:`${STORY[t.id].flat().length} ${pl(STORY[t.id].flat().length,'глагол','глагола','глаголов')}`}</div></a>`).join('')}</div></section></div>`;
+  ${GROUPS.map(t=>`<section class="sec" id="sec-${t}"><h2>${TENSE[t].n}</h2><p class="muted">${cap(TENSE[t].s)}</p><div class="decks">${TOPICS.filter(x=>x.t===t).map(deck).join('')}</div></section>`).join('')}
+  <section class="sec" id="sec-txt"><h2>Тексты</h2><p class="muted">Открой скобки в истории, потом переведи её.</p><div class="decks">${TEXTS.map(t=>`<a class="deck" href="#text-${t.id}" style="--c:${t.c}"><span class="tab"></span><div class="deck-name">${t.name}</div><div class="deck-meta">${t.sub}</div><div class="deck-foot">${DB.txt[t.id]?`Лучший результат: ${DB.txt[t.id]}%`:`${STORY[t.id].flat().length} ${pl(STORY[t.id].flat().length,'глагол','глагола','глаголов')}`}</div></a>`).join('')}</div></section></div>`;
+  $$('[data-j]',m).forEach(b=>b.onclick=()=>$('#sec-'+b.dataset.j).scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'}));
   const hw=$('.heat-wrap',m);const fit=()=>{$('.heat',m).innerHTML=heat(Math.max(8,Math.min(22,Math.floor((hw.clientWidth+4)/17))))};fit();
   if(L.n)save()}
 
@@ -1205,7 +1495,7 @@ function makeItems(t,n){const cur=shuffle(POOL[t.id]||[]).sort((a,b)=>(DB.seen[a
   return shuffle(out)}
 function startTopic(t,mode){const n=DB.set.len;start({title:t.name,back:'t-'+t.id,mode,topic:t.id,items:makeItems(t,n||20),endless:!n,more:()=>makeItems(t,20),again:()=>startTopic(t,mode)})}
 function startDay(){const due=shuffle(dueList()).slice(0,6).map(x=>x.it);
-  const rank=TOPICS.map((t,i)=>({t,r:(DB.top[t.id]?DB.top[t.id].s:12+i*2.5)+Math.random()*26})).sort((a,b)=>a.r-b.r).slice(0,5);
+  const rank=TOPICS.map((t,i)=>({t,r:(DB.top[t.id]?DB.top[t.id].s:12+TOPICS.slice(0,i).filter(x=>x.t===t.t).length*5)+Math.random()*26})).sort((a,b)=>a.r-b.r).slice(0,5);
   const items=[...due];rank.forEach(({t})=>items.push(...makeItems(t,3)));
   start({title:'Занятие дня',back:'home',mode:'cloze',items:shuffle(items).slice(0,18),again:()=>go('day')})}
 function start(o){RUN=Object.assign({i:0,res:[],t0:Date.now(),lv0:o.topic?level(o.topic):0},o);RUN.queue=[...o.items];RUN.total=o.items.length;RUN.view=viewRun;if(location.hash==='#run')route();else{location.replace('#run')}}
@@ -1220,7 +1510,7 @@ const gapIn=(id,l)=>`<input type="text" class="gap" id="${id}" data-kb="fr" lang
 const grow=el=>{const f=()=>{el.style.setProperty('width',Math.max(9,Math.min(26,el.value.length+2))+'ch','important')};el.addEventListener('input',f)};
 const cueTag=it=>`<span class="cue">${it.cue}</span>`;
 function needCue(r,it){const t=r.topic&&topById(r.topic);return!t||t.id==='mix-3'||(t.t==='mix'&&it.id[0]==='g')}
-const alsoOk=(it,u)=>{const o=it.acc.filter(a=>nf(a)!==nf(u||it.ans));return o.length&&/e?s?$/.test(it.ans)?`<p>Тоже верно: ${o.slice(0,3).map(a=>`<i>${esc(a)}</i>`).join(', ')}, зависит от того, кто говорит.</p>`:''};
+const alsoOk=(it,u)=>{if(it.t!=='pc')return'';const o=it.acc.filter(a=>nf(a)!==nf(u||it.ans));return o.length&&/e?s?$/.test(it.ans)?`<p>Тоже верно: ${o.slice(0,3).map(a=>`<i>${esc(a)}</i>`).join(', ')}, зависит от того, кто говорит.</p>`:''};
 function rulePop(it){const t=topById(topicOf(it));if(!t)return;modal(`<h2>${t.name}</h2><div class="rulecard">${t.rule}</div><div class="m-foot"><button class="btn primary" data-x>Понятно</button></div>`)}
 function requeue(r,it){const at=Math.min(r.queue.length,r.i+3+Math.floor(Math.random()*2));r.queue.splice(at,0,{...it,again:true});r.total++}
 
@@ -1239,7 +1529,7 @@ function qCloze(m,r,it){
   const dict=r.mode==='dict',cue=!dict&&needCue(r,it),t0=Date.now();let stage='form',first=null;
   m.innerHTML=`<div class="study">${stopBar(r)}<div class="idx q"><div class="hdr">${cue?'<span class="tag">Выбери время по смыслу</span>':tag(it)}<span>${mini}<span id="sayslot">${dict?miniS:''}</span></span></div>
   <div class="body"><p class="fr" lang="fr">${esc(it.pre)}<span id="slot">${gapIn('gap','Форма глагола '+it.label)}</span>${dict?'':` <span class="lab">(${esc(it.label)})</span>`}${esc(it.post)}</p>${cue?`<div>${cueTag(it)}</div>`:''}</div></div>
-  ${accBar()}<div id="under"><div class="act">${dict?`<button class="btn lg" id="slow">${ic('speaker')}Медленнее</button>`:''}<button class="btn primary lg" id="chk">Проверить <kbd>Enter</kbd></button></div><p class="hintk">${dict?'Фраза прозвучит сама. Впиши глагол целиком, со вспомогательным.':/^je, /.test(it.label)?'Впиши форму вместе с je: j\'ai…, je suis…, je vais…':'Впиши глагол целиком, со всеми частями.'}</p></div></div>`;
+  ${accBar()}<div id="under"><div class="act">${dict?`<button class="btn lg" id="slow">${ic('speaker')}Медленнее</button>`:''}<button class="btn primary lg" id="chk">Проверить <kbd>Enter</kbd></button></div><p class="hintk">${dict?'Фраза прозвучит сама. Впиши глагол целиком, со вспомогательным.':it.t==='im'?'В impératif подлежащее не пишется: впиши только глагол.':/^je, /.test(it.label)?'Впиши форму вместе с je: j\'ai…, je suis…, je vais…':'Впиши глагол целиком, со всеми частями.'}</p></div></div>`;
   const g=$('#gap'),U=$('#under');grow(g);wireAcc(m,()=>stage==='tr'?null:g);wireMini(m,it);g.focus({preventScroll:true});
   if(dict){speak(fullFr(it));$('#slow').onclick=()=>{speak(fullFr(it),.6);g.focus()}}
   const solved=()=>{ // форма открыта, дальше перевод
@@ -1247,12 +1537,12 @@ function qCloze(m,r,it){
   const okShow=u=>it.acc.find(a=>nf(a)===nf(u)||nf(a).replace(/^j'|^je /,'')===nf(u))||it.ans;
   const submit=()=>{
     if(stage==='form'){const u=g.value,c=checkForm(u,it);if(!c){g.classList.remove('shake');void g.offsetWidth;g.classList.add('shake');g.focus();return}
-      const ms=Date.now()-t0,fast=ms<(dict?11000:8000),ok=c==='ok'?1:c==='accent'?.5:0;first={ok,show:okShow(u),fast};
+      const ms=Date.now()-t0,fast=ms<(dict?11000:8000),ok=c==='ok'?1:c==='no'?0:.5;first={ok,show:okShow(u),fast};
       record(r,it,ok,fast&&ok===1,u);
       if(ok===1){petals(g);solved();toTr(`<div class="fb ok"><b>${fast?'Верно, и на автомате':'Верно'}</b>${alsoOk(it,first.show)}</div>`);return}
-      const w=ok?'Буквы верные, не хватает знаков над ними. Во французском это уже другое слово.':why(u,it);
+      const w=c==='dash'?why(u,it):ok?'Буквы верные, не хватает знаков над ними. Во французском это уже другое слово.':why(u,it);
       const rw=DB.set.rewrite;stage=rw?'fix':'shown';
-      U.innerHTML=`<div class="fb ${ok?'near':'no'}"><b>${ok?'Почти: проверь accents':'Пока не так'}</b><p class="ans">${lev(nf(u),nf(it.ans))<=3?diffHTML(u,it.ans):`<s>${esc(u)}</s>`}</p><p>Правильно: <b class="serif ansok" style="font-size:20px">${esc(it.ans)}</b></p>${w?`<p>${w}</p>`:''}</div><div class="act"><button class="btn primary lg" id="chk">${rw?'Готово':'Дальше'} <kbd>Enter</kbd></button></div>${rw?'<p class="hintk">Впиши правильную форму в строку: так она запомнится.</p>':''}`;
+      U.innerHTML=`<div class="fb ${ok?'near':'no'}"><b>${c==='dash'?'Почти: не хватает дефиса':ok?'Почти: проверь accents':'Пока не так'}</b><p class="ans">${lev(nf(u),nf(it.ans))<=3?diffHTML(u,it.ans):`<s>${esc(u)}</s>`}</p><p>Правильно: <b class="serif ansok" style="font-size:20px">${esc(it.ans)}</b></p>${w?`<p>${w}</p>`:''}</div><div class="act"><button class="btn primary lg" id="chk">${rw?'Готово':'Дальше'} <kbd>Enter</kbd></button></div>${rw?'<p class="hintk">Впиши правильную форму в строку: так она запомнится.</p>':''}`;
       $('#chk').onclick=submit;if(rw){g.value='';g.dispatchEvent(new Event('input'));g.focus()}else g.readOnly=true;return}
     if(stage==='fix'){if(checkForm(g.value,it)!=='ok'){g.classList.remove('shake');void g.offsetWidth;g.classList.add('shake');g.focus();return}first.show=okShow(g.value);solved();toTr('');return}
     if(stage==='shown'){first.show=it.ans;solved();toTr('')}};
@@ -1327,37 +1617,37 @@ function runQuick(k){const N=20;let i=0,ok=0,str=0,best=0,last='';const again=[]
   const fin=()=>{keyH=null;const rec=best>(DB.best[k]||0);if(rec){DB.best[k]=best;save()}m.innerHTML=`<div class="study done">${flower(Math.round(ok/N*5))}<h1 class="display">${ok===N?'Ни одной ошибки':ok>=16?'Почти рефлекс':'Ещё пара кругов, и запомнится'}</h1><p>${rec?'Новый рекорд по серии верных ответов.':'Рекорд по серии: '+(DB.best[k]||0)+'.'}</p><div class="nums"><div><b>${ok} из ${N}</b><span>верно</span></div><div><b>${best}</b><span>подряд</span></div></div><div class="act"><button class="btn primary lg" id="ag">${ic('repeat')}Ещё раз</button><a class="btn lg" href="#home">К ветке</a></div>${bad.length?`<div class="mist"><h2>Стоит повторить</h2>${[...new Map(bad.map(q=>[q.id,q])).values()].map(q=>`<div class="mi"><div class="p">${q.raw?q.show:esc(q.big)}</div><small class="serif" style="font-size:17px">${esc(q.right&&k==='aux'?q.right:q.show||q.note)}</small></div>`).join('')}</div>`:''}</div>`;$('#ag').onclick=()=>runQuick(k);$('#ag').focus({preventScroll:true});if(rec||ok===N)petals($('.done .fl'),20)};
   step()}
 
-function viewBolt(m){let ts=DB.set.bolt||['pc','fp','pr'];
-  m.innerHTML=`<div class="study"><div class="crumbs"><a class="btn ghost" href="#home">${ic('back')}Главная</a></div><div class="rulecard" style="margin:0 auto"><h1 class="display" style="margin-bottom:12px">Молния</h1><p>60 секунд. Видишь лицо, глагол и время, пишешь форму и жмёшь Enter. Ошибка показывает ответ и сбрасывает серию.</p><div class="count"><span>Времена</span><div class="seg">${['pc','fp','pr'].map(t=>`<button data-t="${t}" class="${ts.includes(t)?'on':''}" aria-pressed="${ts.includes(t)}">${TENSE[t].n}</button>`).join('')}</div></div><p class="muted">Рекорд: ${DB.best.bolt||0}</p><div class="act" style="justify-content:flex-start"><button class="btn primary lg" id="go">${ic('bolt')}Старт</button></div></div></div>`;
+function viewBolt(m){const all=['pc','fp','pr','im'];let ts=DB.set.bolt||all;
+  m.innerHTML=`<div class="study"><div class="crumbs"><a class="btn ghost" href="#home">${ic('back')}Главная</a></div><div class="rulecard" style="margin:0 auto"><h1 class="display" style="margin-bottom:12px">Молния</h1><p>60 секунд. Видишь лицо, глагол и время, пишешь форму и жмёшь Enter. Ошибка показывает ответ и сбрасывает серию.</p><div class="count"><span>Что тренируем</span><div class="seg">${all.map(t=>`<button data-t="${t}" class="${ts.includes(t)?'on':''}" aria-pressed="${ts.includes(t)}">${TENSE[t].n}</button>`).join('')}</div></div><p class="muted">Рекорд: ${DB.best.bolt||0}</p><div class="act" style="justify-content:flex-start"><button class="btn primary lg" id="go">${ic('bolt')}Старт</button></div></div></div>`;
   $$('[data-t]',m).forEach(b=>b.onclick=()=>{const t=b.dataset.t;ts=ts.includes(t)?ts.filter(x=>x!==t):[...ts,t];if(!ts.length)ts=[t];DB.set.bolt=ts;save();$$('[data-t]',m).forEach(x=>{x.classList.toggle('on',ts.includes(x.dataset.t));x.setAttribute('aria-pressed',ts.includes(x.dataset.t))})});
   $('#go').onclick=()=>{let n=0,k=0,str=0,cur,wait=false,end=Date.now()+60000;const bad=[];
     m.innerHTML=`<div class="study"><div class="stop"><a class="btn ghost icon" href="#home" aria-label="Закончить">${ic('x')}</a><span class="mode-name">Молния</span><div class="prog"><i id="tb" style="width:100%"></i></div><span class="timer" id="tm">60</span></div><div class="idx q"><div class="hdr"><span id="tg"></span><span class="prog-n" id="sc">0</span></div><div class="body center"><div class="big" id="qq" lang="fr"></div><div>${gapIn('gap','Форма')}</div><div class="sub" id="rs">Enter, чтобы ответить</div></div></div>${accBar()}</div>`;
     const g=$('#gap');grow(g);wireAcc(m,()=>g);
-    const ask=()=>{const t=pick(ts),ph=pick(PHR.filter(p=>okTense(p,t))),sk=pick(SHOWS);cur=genItem(ph.i,sk,t,'a',0);cur.sk=sk;$('#tg').innerHTML=tag(cur);$('#qq').innerHTML=`${esc(sk)} <span class="lab">(${esc(cur.inf)})</span>`;g.value='';g.dispatchEvent(new Event('input'));g.readOnly=false;g.classList.remove('ansno');wait=false;g.focus({preventScroll:true})};
-    g.addEventListener('keydown',e=>{if(e.key!=='Enter')return;e.preventDefault();if(wait){ask();return}const c=checkForm(g.value,{...cur,pre:cur.sk==='je'?'':cur.sk+' '});if(!c)return;k++;
+    const ask=()=>{const t=pick(ts),ph=pick(PHR.filter(p=>okTense(p,t))),sk=pick(t==='im'?(ph.imp.fl.includes('N')?['tu','vous']:['tu','nous','vous']):SHOWS);cur=genItem(ph.i,sk,t,'a',0);cur.sk=sk;$('#tg').innerHTML=tag(cur);$('#qq').innerHTML=`${esc(sk)} <span class="lab">(${esc(cur.inf)})</span>`;g.value='';g.dispatchEvent(new Event('input'));g.readOnly=false;g.classList.remove('ansno');wait=false;g.focus({preventScroll:true})};
+    g.addEventListener('keydown',e=>{if(e.key!=='Enter')return;e.preventDefault();if(wait){ask();return}const c=checkForm(g.value,{...cur,pre:cur.sk==='je'||cur.t==='im'?'':cur.sk+' '});if(!c)return;k++;
       if(c==='ok'){n++;str++;count(1,true);score(topicOf(cur),1,true,.5);petals(g,4);$('#rs').textContent=str>2?`${str} подряд`:'Верно';ask()}else{str=0;count(0);score(topicOf(cur),0);missed(cur,g.value);bad.push({it:cur,u:g.value});wait=true;g.readOnly=true;g.classList.add('ansno');$('#rs').innerHTML=`<b class="ansok serif" style="font-size:22px">${esc(cur.ans)}</b> &nbsp; Enter, дальше`}$('#sc').textContent=n});
     ask();clearInterval(stopT);stopT=setInterval(()=>{const l=Math.max(0,end-Date.now());if(!$('#tm'))return clearInterval(stopT);$('#tm').textContent=Math.ceil(l/1000);$('#tb').style.width=l/600+'%';if(!l){clearInterval(stopT);const rec=n>(DB.best.bolt||0);if(rec)DB.best.bolt=n;save();
       m.innerHTML=`<div class="study done">${flower(Math.min(5,Math.floor(n/3)))}<h1 class="display">${n} ${pl(n,'форма','формы','форм')} за минуту</h1><p>${rec?'Новый рекорд.':`Рекорд: ${DB.best.bolt||0}.`}</p><div class="act"><button class="btn primary lg" id="ag">${ic('repeat')}Ещё минуту</button><a class="btn lg" href="#home">К ветке</a></div>${bad.length?`<div class="mist"><h2>Стоит повторить</h2>${bad.map(x=>missRow(x.it,x.u)).join('')}</div>`:''}</div>`;$('#ag').onclick=()=>viewBolt(m);wireMiss(m);if(rec)petals($('.done .fl'),20)}},200)}}
 
-function viewChain(m){const N=8;let i=0,ok=0;const bad=[],used=new Set(),r={title:'Цепочка',back:'home',total:N};
-  const step=()=>{r.i=i;if(i>=N)return fin();const ph=pick(PHR.filter(p=>!/[PR]/.test(p.fl)&&!used.has(p.i)));used.add(ph.i);const sk=pick(SHOWS),its=['pc','fp','pr'].map(t=>genItem(ph.i,sk,t,'a',0));let st=0;
-    m.innerHTML=`<div class="study">${stopBar(r)}<div class="idx q"><div class="hdr"><span class="tag">Поставь глагол в три времени</span><button class="mini" data-say aria-label="Послушать" hidden>${ic('speaker')}</button></div><div class="body center"><div class="big" lang="fr">${esc(sk)} <span class="lab">(${esc(ph.inf)})</span></div><div class="sub">${esc(ph.tail)}</div></div></div><div class="chain">${its.map((it,j)=>`<div><label for="ch${j}">${tag(it)}</label><input type="text" id="ch${j}" data-kb="fr" lang="fr" ${FI}><p hidden></p></div>`).join('')}</div>${accBar()}<div class="act"><button class="btn primary lg" id="chk">Проверить <kbd>Enter</kbd></button></div></div>`;
+function viewChain(m,trio){const K=trio?'trio':'chain';const N=8;let i=0,ok=0;const bad=[],used=new Set(),r={title:FAST[K].n,back:'home',total:N};
+  const step=()=>{r.i=i;if(i>=N)return fin();const ph=pick(PHR.filter(p=>(trio?p.imp&&!p.imp.fl:!/[PR]/.test(p.fl))&&!used.has(p.i)));used.add(ph.i);const sk=pick(SHOWS),its=trio?['tu','nous','vous'].map(s=>genItem(ph.i,s,'im','a',0)):['pc','fp','pr'].map(t=>genItem(ph.i,sk,t,'a',0));let st=0;
+    m.innerHTML=`<div class="study">${stopBar(r)}<div class="idx q"><div class="hdr"><span class="tag">${trio?'Поставь глагол в impératif':'Поставь глагол в три времени'}</span><button class="mini" data-say aria-label="Послушать" hidden>${ic('speaker')}</button></div><div class="body center"><div class="big" lang="fr">${trio?`<span class="lab">${esc(ph.inf)}</span>`:`${esc(sk)} <span class="lab">(${esc(ph.inf)})</span>`}</div><div class="sub">${esc(ph.tail)}</div></div></div><div class="chain">${its.map((it,j)=>`<div><label for="ch${j}">${trio?`<span class="tag"><i style="background:${TENSE.im.c}"></i>${['tu','nous','vous'][j]}</span>`:tag(it)}</label><input type="text" id="ch${j}" data-kb="fr" lang="fr" ${FI}><p hidden></p></div>`).join('')}</div>${accBar()}<div class="act"><button class="btn primary lg" id="chk">Проверить <kbd>Enter</kbd></button></div></div>`;
     const ins=$$('.chain input',m);let act=ins[0];ins.forEach(x=>x.onfocus=()=>act=x);wireAcc(m,()=>act);ins[0].focus({preventScroll:true});
     const chk=()=>{if(st){i++;step();return}if(ins.some(x=>!x.value.trim())){ins.find(x=>!x.value.trim()).focus();return}st=1;
-      its.forEach((it,j)=>{const x=ins[j],c=checkForm(x.value,{...it,pre:sk==='je'?'':sk+' '}),g=c==='ok';x.readOnly=true;x.classList.add(g?'ok':'no');count(g?1:0,false);score(topicOf(it),g?1:0,false,.7);if(g){ok++;petals(x,4)}else{missed(it,x.value);bad.push({it,u:x.value});const p=x.nextElementSibling;p.hidden=false;p.innerHTML=`${esc(it.ans)} <span class="muted" style="font:400 14px var(--sans)">${why(x.value,it)}</span>`}});save();
+      its.forEach((it,j)=>{const x=ins[j],c=checkForm(x.value,{...it,pre:trio||sk==='je'?'':sk+' '}),g=c==='ok';x.readOnly=true;x.classList.add(g?'ok':'no');count(g?1:0,false);score(topicOf(it),g?1:0,false,.7);if(g){ok++;petals(x,4)}else{missed(it,x.value);bad.push({it,u:x.value});const p=x.nextElementSibling;p.hidden=false;p.innerHTML=`${esc(it.ans)} <span class="muted" style="font:400 14px var(--sans)">${why(x.value,it)}</span>`}});save();
       const s=$('[data-say]',m);s.hidden=false;s.onclick=()=>speak(its.map(fullFr).join(' '));$('#chk').innerHTML='Дальше <kbd>Enter</kbd>';setTimeout(()=>$('#chk')?.focus({preventScroll:true}),30)};
     $('#chk').onclick=chk;ins.forEach((x,j)=>x.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();e.stopPropagation();j<2&&!ins[j+1].value?ins[j+1].focus():chk()}}))};
-  const fin=()=>{const p=Math.round(ok/N/3*100);const rec=p>(parseInt(DB.best.chain)||0);if(rec)DB.best.chain=p;save();m.innerHTML=`<div class="study done">${flower(Math.round(p/20))}<h1 class="display">${ok} из ${N*3} форм верно</h1><p>${rec?'Это лучший результат.':`Лучший результат: ${DB.best.chain}%.`}</p><div class="act"><button class="btn primary lg" id="ag">${ic('repeat')}Ещё раз</button><a class="btn lg" href="#home">К ветке</a></div>${bad.length?`<div class="mist"><h2>Стоит повторить</h2>${bad.map(x=>missRow(x.it,x.u)).join('')}</div>`:''}</div>`;$('#ag').onclick=()=>viewChain(m);wireMiss(m)};
+  const fin=()=>{const p=Math.round(ok/N/3*100);const rec=p>(DB.best[K]||0);if(rec)DB.best[K]=p;save();m.innerHTML=`<div class="study done">${flower(Math.round(p/20))}<h1 class="display">${ok} из ${N*3} форм верно</h1><p>${rec?'Это лучший результат.':`Лучший результат: ${DB.best[K]}%.`}</p><div class="act"><button class="btn primary lg" id="ag">${ic('repeat')}Ещё раз</button><a class="btn lg" href="#home">К ветке</a></div>${bad.length?`<div class="mist"><h2>Стоит повторить</h2>${bad.map(x=>missRow(x.it,x.u)).join('')}</div>`:''}</div>`;$('#ag').onclick=()=>viewChain(m,trio);wireMiss(m)};
   step()}
 
 /* ============ ТЕКСТЫ ============ */
 function viewText(m,t){const S=STORY[t.id],all=S.flat(),hasCue=/\|(уже|скоро|только)/.test(t.lines);
-  m.innerHTML=`<div class="study"><div class="crumbs"><a class="btn ghost" href="#home">${ic('back')}Главная</a></div><header class="home-head"><h1 class="display">${t.name}</h1><p class="muted" style="margin:8px 0 0">${hasCue?'Время подсказывает пометка рядом с глаголом.':'Поставь глаголы в passé composé.'}</p></header>
+  m.innerHTML=`<div class="study"><div class="crumbs"><a class="btn ghost" href="#home">${ic('back')}Главная</a></div><header class="home-head"><h1 class="display">${t.name}</h1><p class="muted" style="margin:8px 0 0">${hasCue?'Время подсказывает пометка рядом с глаголом.':t.im?'Поставь глаголы в impératif, подлежащее писать не нужно.':'Поставь глаголы в passé composé.'}</p></header>
   <div class="idx story"><div class="hdr"><span>${t.sub}</span><button class="mini" id="say" aria-label="Послушать" hidden>${ic('speaker')}</button></div><div class="body" lang="fr">${S.map(ps=>{let h='',raw=ps[0];ps.forEach((it,i)=>{const prev=ps[i-1];const b=i?it.pre.slice(prev.pre.length+prev.ans.length):it.pre;h+=esc(b)+`<span data-i="${all.indexOf(it)}">${gapIn('g'+all.indexOf(it),it.label)} <span class="lab">(${esc(it.label)})</span>${hasCue?' '+cueTag(it):''}</span>`});return h+esc(ps[ps.length-1].post)}).join(' ')}</div></div>${accBar()}<div id="under"><div class="act"><button class="btn primary lg" id="chk">Проверить текст</button></div></div></div>`;
   const ins=$$('.gap',m);let act=ins[0];ins.forEach((x,i)=>{grow(x);x.onfocus=()=>act=x;x.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();(ins[i+1]||$('#chk')).focus()}})});wireAcc(m,()=>act);
   const full=S.map(p=>fullFr(p[0])).join(' ');
   $('#chk').onclick=()=>{const em=ins.find(x=>!x.value.trim());if(em&&!$('#chk').dataset.sure){em.focus();toast('Есть пустые места. Нажми ещё раз, чтобы проверить как есть');$('#chk').dataset.sure=1;return}
-    let ok=0;const errs=[];all.forEach((it,i)=>{const u=ins[i].value,c=checkForm(u,it),g=c==='ok';count(g?1:0,false);score(topicOf(it),g?1:c==='accent'?.5:0,false,.7);if(g)ok++;else{missed(it,u);errs.push([it,u])}
+    let ok=0;const errs=[];all.forEach((it,i)=>{const u=ins[i].value,c=checkForm(u,it),g=c==='ok';count(g?1:0,false);score(topicOf(it),g?1:c&&c!=='no'?.5:0,false,.7);if(g)ok++;else{missed(it,u);errs.push([it,u])}
       $(`[data-i="${i}"]`,m).innerHTML=g?`<b class="ansok">${esc(u.trim())}</b>`:`${u.trim()?`<span class="was">${esc(u.trim())}</span> `:''}<b class="ansok">${esc(it.ans)}</b>`});
     const p=Math.round(ok/all.length*100);DB.txt[t.id]=Math.max(DB.txt[t.id]||0,p);save();$('.acc',m).remove();$('#say').hidden=false;$('#say').onclick=()=>speak(full);if(p>=80)petals($('.story'),20);
     $('#under').innerHTML=`<div class="fb ${p>=80?'ok':'near'}"><b>${ok} из ${all.length} верно</b>${errs.map(([it,u])=>`<p><span class="serif" style="font-size:18px">${esc(it.ans)}</span>. ${u.trim()?(checkForm(u,it)==='accent'?'Проверь accents.':why(u,it)):'Пропущено.'}</p>`).join('')}</div><div class="act"><button class="btn lg" id="re">${ic('repeat')}Заново</button><button class="btn primary lg" id="tl">${ic('ru')}Перевести текст</button></div>`;
@@ -1370,6 +1660,7 @@ function viewRules(m){const row=(...c)=>`<tr>${c.map(x=>`<td>${x}</td>`).join(''
   <section><h2>Passé composé</h2><p>Законченное действие в прошлом. Avoir или être в настоящем времени + причастие.</p><div class="tbl"><table class="conj" lang="fr"><thead><tr><th></th><th>с avoir: parler</th><th>с être: aller</th></tr></thead><tbody>${P.map((p,i)=>row(p,`<b>${AVOIR[i]}</b> parlé`,`<b>${ETRE[i]}</b> allé${['(e)','(e)','(e)(s)','(e)s','(e)(s)','(e)s'][i]}`)).join('')}</tbody></table></div><p>Avoir берут почти все глаголы. Être берут глаголы движения и перемены состояния и <b>все возвратные</b>. С être причастие согласуется с подлежащим.</p></section>
   <section><h2>Futur proche</h2><p>То, что скоро случится или уже решено. Aller в настоящем времени + инфинитив.</p>${tb(ALLER.map(x=>[`<b>${x}</b> partir`]),REFL.map((x,i)=>[`<b>${ALLER[i]}</b> ${x} lever`]))}<p>Отрицание обнимает aller: je <b>ne</b> vais <b>pas</b> partir.</p></section>
   <section><h2>Passé récent</h2><p>«Только что». Venir в настоящем времени + de + инфинитив. Его иногда называют passé proche.</p>${tb(VENIR.map(x=>[`<b>${x} de</b> partir`]),REFL.map((x,i)=>[`<b>${VENIR[i]} de</b> ${x} lever`]))}<p>Перед гласной и немой h: je viens <b>d'</b>arriver.</p></section>
+  <section><h2>Impératif</h2><p>Просьба, совет или приказ. Форма настоящего времени без подлежащего, есть только tu, nous и vous.</p><div class="tbl"><table class="conj" lang="fr"><thead><tr><th></th><th>parler</th><th>finir</th><th>se lever</th></tr></thead><tbody>${['tu','nous','vous'].map((p,i)=>row(p,`<b>${IMF.parler[i]}</b>`,`<b>${IMF.finir[i]}</b>`,`<b>${IMF['se lever'][i]}</b>-${IPR[i]}`)).join('')}</tbody></table></div><p>У глаголов на -er, а также у aller, ouvrir и offrir в форме tu нет <b>-s</b>: parle, va, ouvre. Перед y и en он возвращается: vas-y, manges-en.</p><p>Особые глаголы:</p><div class="tbl"><table class="conj" lang="fr"><tbody>${['être','avoir','savoir','vouloir'].map(v=>row(v,...IMF[v].map(x=>`<b>${x}</b>`))).join('')}</tbody></table></div><p>В утверждении местоимение стоит после глагола через дефис: <b>lève-toi, donne-moi</b>. В отрицании перед глаголом: <b>ne te lève pas, ne me donne pas</b>.</p></section>
   <section><h2>Слова-подсказки</h2><div class="tbl"><table><tbody>${row('hier, hier soir, samedi dernier, il y a deux ans, en 2020','passé composé')}${row('demain, ce soir, bientôt, dans une heure, la semaine prochaine','futur proche')}${row('«только что», результат виден прямо сейчас','passé récent')}</tbody></table></div></section>
   <section><h2>Глаголы с être</h2><div class="tbl"><table><tbody>${Object.values(VERBS).filter(v=>v.g==='e').map(v=>row(v.inf,`<b>${v.pp}</b>`,v.ru)).join('')}</tbody></table></div></section>
   <section><h2>Неправильные причастия</h2><div class="tbl"><table><tbody>${Object.values(VERBS).filter(v=>v.g==='irr').map(v=>row(v.inf,`<b>${v.pp}</b>`,v.ru)).join('')}</tbody></table></div><div class="act" style="justify-content:flex-start"><a class="btn primary" href="#fast-pp">Тренировать причастия</a></div></section></div>`}
