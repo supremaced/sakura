@@ -79,7 +79,7 @@ p{margin:0 0 10px}
 .btn.sm{min-height:30px;padding:0 10px;font-size:13px;border-radius:7px}.btn.icon.sm{width:30px}.btn.wide{width:100%}.btn.danger{color:var(--bad)}.btn.danger-fill{background:var(--bad);border-color:var(--bad);color:var(--surface)}.btn.on{background:var(--accent-soft);color:var(--accent);border-color:transparent}
 .link{border:0;background:none;padding:0;color:var(--accent);text-decoration:underline;cursor:pointer}
 .btn.good{color:var(--good)}.btn.bad{color:var(--bad)}
-input[type=text],input[type=number],textarea,select{font:inherit;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:9px;padding:9px 12px;width:100%;transition:border-color .15s}
+input[type=text],input[type=email],input[type=password],input[type=number],textarea,select{font:inherit;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:9px;padding:9px 12px;width:100%;transition:border-color .15s}
 input:focus,textarea:focus,select:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
 textarea{resize:vertical;line-height:1.4}
 ::placeholder{color:var(--ink3);opacity:1}
@@ -335,7 +335,7 @@ input.gapw{display:inline-block;height:32px;padding:0 6px;border:0;border-bottom
 .rules>section{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:26px 28px;margin-bottom:20px}
 .set-row{display:flex;align-items:center;justify-content:space-between;gap:10px 18px;padding:14px 0;flex-wrap:wrap}
 .set-row+.set-row{border-top:1px solid var(--line)}.set-row .t{flex:1;min-width:210px}.set-row small{display:block;color:var(--ink2);font-size:13px}
-.set-row input[type=text]{width:200px}.set-row input[type=number]{width:110px}.set-row input[type=range]{width:200px;accent-color:var(--accent)}
+.set-row input[type=text]{width:200px}.set-row input[type=email],.set-row input[type=password]{width:260px;max-width:100%}.set-row input[type=number]{width:110px}.set-row input[type=range]{width:200px;accent-color:var(--accent)}
 #toasts{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;gap:8px;z-index:80;align-items:center;pointer-events:none;width:max-content;max-width:92vw}
 .toast{background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:12px;font-size:14px;box-shadow:0 10px 30px rgba(0,0,0,.25)}
 .modal-back{position:fixed;inset:0;background:rgba(62,20,41,.45);display:flex;align-items:flex-start;justify-content:center;padding:7vh 16px;z-index:50;overflow:auto}
@@ -351,7 +351,7 @@ input.gapw{display:inline-block;height:32px;padding:0 6px;border:0;border-bottom
   .nav a{flex-direction:column;justify-content:center;gap:2px;font-size:11px;padding:6px 2px;position:relative}
   .nav a svg.i{width:22px;height:22px}.nav a .pill{position:absolute;top:0;left:calc(50% + 6px);margin:0;font-size:11px;padding:0 6px}
   main{padding:calc(18px + env(safe-area-inset-top)) 16px calc(100px + env(safe-area-inset-bottom))}
-  input[type=text],textarea,select{font-size:16px}
+  input[type=text],input[type=email],input[type=password],textarea,select{font-size:16px}
   #toasts{bottom:calc(90px + env(safe-area-inset-bottom))}
 }
 @media (max-width:600px){
@@ -4950,6 +4950,70 @@ function diffHTML(inp,target){const a=[...inp.trim()],b=[...target],m=a.length,n
   const o=[];let i=m,j=n;while(i||j){if(i&&j&&d[i][j]===d[i-1][j-1]+(eq(a[i-1],b[j-1])?0:1)){o.unshift([eq(a[i-1],b[j-1])?'ok':'sub',a[i-1]]);i--;j--}else if(i&&d[i][j]===d[i-1][j]+1){o.unshift(['ext',a[i-1]]);i--}else{o.unshift(['miss',b[j-1]===' '?'␣':'·']);j--}}
   return'<span class="diff">'+o.map(([c,x])=>`<span class="${c}">${x===' '?' ':esc(x)}</span>`).join('')+'</span>'}
 
+/* ---------- вход и синхронизация: Firebase, каждый аккаунт видит только свои записи ---------- */
+const Acc=(()=>{
+const CFG={key:'AIzaSyDnydnoeA0JoJMyP3FeiT8Air1yE32CF4g',project:'sasha-lessons'},SK='sasha-account';
+const ID='https://identitytoolkit.googleapis.com/v1/accounts:',TK='https://securetoken.googleapis.com/v1/token',FS='https://firestore.googleapis.com/v1/';
+const ROOT=`projects/${CFG.project}/databases/(default)/documents`,PART=9e5,MAXP=9;
+let mem=null;const read=()=>{try{return JSON.parse(localStorage.getItem(SK)||'null')}catch(e){return mem}},keep=s=>{mem=s;try{s?localStorage.setItem(SK,JSON.stringify(s)):localStorage.removeItem(SK)}catch(e){}};
+const MSG={EMAIL_EXISTS:'Такая почта уже зарегистрирована. Нажми «Войти»',INVALID_EMAIL:'Проверь адрес почты',MISSING_EMAIL:'Впиши почту',MISSING_PASSWORD:'Впиши пароль',INVALID_LOGIN_CREDENTIALS:'Почта или пароль не подходят',INVALID_PASSWORD:'Почта или пароль не подходят',EMAIL_NOT_FOUND:'Почта или пароль не подходят',WEAK_PASSWORD:'Пароль слишком простой: нужно не меньше 8 знаков',PASSWORD_DOES_NOT_MEET_REQUIREMENTS:'Пароль слишком простой: нужно не меньше 8 знаков',TOO_MANY_ATTEMPTS_TRY_LATER:'Слишком много попыток. Подожди немного',USER_DISABLED:'Этот аккаунт отключён',ADMIN_ONLY_OPERATION:'Новые аккаунты сейчас не создаются'};
+class AErr extends Error{constructor(m,c){super(m);this.code=c}}
+const net=async(u,o)=>{try{return await fetch(u,{cache:'no-store',...o})}catch(e){throw new AErr('Нет интернета, всё сохранено на этом устройстве','net')}};
+async function id(m,b){const r=await net(ID+m+'?key='+CFG.key,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)}),j=await r.json().catch(()=>({}));if(!r.ok){const c=String(j.error?.message||'').split(/[ :]/)[0];throw new AErr(MSG[c]||'Не получилось войти. Попробуй ещё раз чуть позже',c)}return j}
+const enter=(j,email)=>{keep({uid:j.localId,email:j.email||email,rt:j.refreshToken,t:j.idToken,exp:Date.now()+(+j.expiresIn-120)*1e3})};
+let ref=null;
+async function token(force){const s=read();if(!s)throw new AErr('Войди в аккаунт','out');if(!force&&s.exp>Date.now())return s.t;
+  return ref||(ref=(async()=>{const r=await net(TK+'?key='+CFG.key,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'grant_type=refresh_token&refresh_token='+encodeURIComponent(s.rt)}),j=await r.json().catch(()=>({}));
+    if(!r.ok){if(r.status===400||r.status===403){keep(null);throw new AErr('Нужно войти ещё раз','out')}throw new AErr('Облако временно недоступно','srv')}
+    keep({...s,t:j.id_token,rt:j.refresh_token,exp:Date.now()+(+j.expires_in-120)*1e3});return j.id_token})().finally(()=>ref=null))}
+async function fs(path,o={},again){const t=await token(again),r=await net(FS+path,{...o,headers:{Authorization:'Bearer '+t,...(o.body?{'Content-Type':'application/json'}:{})}});if(r.status===401&&!again)return fs(path,o,1);return r}
+const b64=u=>{let b='';for(let i=0;i<u.length;i+=32768)b+=String.fromCharCode(...u.subarray(i,i+32768));return btoa(b)},un64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+const pipe=async(u,S)=>new Uint8Array(await new Response(new Blob([u]).stream().pipeThrough(S)).arrayBuffer());
+const doc=app=>`${ROOT}/users/${read().uid}/apps/${app}`;
+/* версия документа: если не изменилась, данные заново не скачиваются */
+async function load(app,known){const D=doc(app);for(let k=0;k<3;k++){const m=await fs(D);if(m.status===404)return{ver:null,data:null};if(!m.ok)throw new AErr('Облако ответило ошибкой '+m.status,'srv');
+    const j=await m.json();if(known&&known===j.updateTime)return{ver:known,same:true};const n=+j.fields.n.integerValue,rev=j.fields.rev.stringValue;
+    const r=await fs(ROOT+':batchGet',{method:'POST',body:JSON.stringify({documents:[...Array(n)].map((_,i)=>`${D}/parts/${i}`)})});if(!r.ok)throw new AErr('Облако ответило ошибкой '+r.status,'srv');
+    const P=(await r.json()).filter(x=>x.found).map(x=>x.found).sort((a,b)=>a.name.split('/').pop()-b.name.split('/').pop());
+    if(P.length!==n||P.some(p=>p.fields.rev.stringValue!==rev))continue;/* в этот миг писало другое устройство */
+    const bs=P.map(p=>un64(p.fields.b.bytesValue||'')),u=new Uint8Array(bs.reduce((a,b)=>a+b.length,0));let o=0;for(const b of bs){u.set(b,o);o+=b.length}
+    return{ver:j.updateTime,data:JSON.parse(new TextDecoder().decode(j.fields.gz.booleanValue?await pipe(u,new DecompressionStream('gzip')):u))}}
+  throw new AErr('Облако занято, повторю позже','busy')}
+/* запись одним пакетом; если другое устройство успело раньше, вернёт null */
+async function save(app,data,ver){const D=doc(app);let u=new TextEncoder().encode(JSON.stringify(data)),gz='CompressionStream'in window&&'DecompressionStream'in window;if(gz)u=await pipe(u,new CompressionStream('gzip'));
+  const n=Math.max(1,Math.ceil(u.length/PART));if(n>MAXP)throw new AErr('Слишком много данных для облака: наверное, в карточках очень большие картинки','big');
+  const rev=Date.now().toString(36)+Math.random().toString(36).slice(2,8),writes=[{update:{name:D,fields:{n:{integerValue:String(n)},rev:{stringValue:rev},gz:{booleanValue:gz},at:{timestampValue:new Date().toISOString()}}},currentDocument:ver?{updateTime:ver}:{exists:false}}];
+  for(let i=0;i<n;i++)writes.push({update:{name:`${D}/parts/${i}`,fields:{rev:{stringValue:rev},b:{bytesValue:b64(u.subarray(i*PART,(i+1)*PART))}}}});
+  const r=await fs(ROOT+':commit',{method:'POST',body:JSON.stringify({writes})});if(r.ok)return(await r.json()).writeResults[0].updateTime;
+  const e=(await r.json().catch(()=>({}))).error||{};if(['FAILED_PRECONDITION','ALREADY_EXISTS','ABORTED'].includes(e.status))return null;
+  throw new AErr(r.status===429?'Дневной лимит облака исчерпан, сохраню завтра':'Не сохранилось: ошибка '+r.status,'srv')}
+/* одинаковые данные дают одинаковую строку, в каком бы порядке ни шли ключи */
+const canon=v=>JSON.stringify(v,(k,x)=>x&&typeof x==='object'&&!Array.isArray(x)?Object.fromEntries(Object.keys(x).sort().map(q=>[q,x[q]])):x);
+const mail=s=>String(s||'').trim();
+/* sync: get() отдаёт данные, put(remote,first) объединяет их с местными и возвращает true, если на экране что-то поменялось */
+function channel(app,{get,put,done}){let ver=null,last='',uid='',run=null;
+  const go=async()=>{const s=read();if(!s)return false;if(uid!==s.uid){uid=s.uid;ver=null;last=''}let ch=false;
+    for(let k=0;k<6;k++){const r=await load(app,ver);if(!r.same&&r.data){last=canon(r.data);const f='sasha-first-'+app;let first=true;try{first=localStorage.getItem(f)!==uid}catch(e){}if(await put(r.data,first))ch=true}ver=r.ver;
+      const d=get(),c=canon(d);if(d&&c!==last){const v=await save(app,d,ver);if(!v){ver=null;await new Promise(z=>setTimeout(z,300+Math.random()*900));continue}ver=v;last=c}
+      try{localStorage.setItem('sasha-first-'+app,uid)}catch(e){}if(done)await done(d?JSON.parse(c):null);return ch}
+    throw new AErr('Облако занято, повторю позже','busy')};
+  return()=>run||(run=go().finally(()=>run=null))}
+/* трёхстороннее сравнение: что изменилось здесь, а что на другом устройстве с прошлой синхронизации; так удаления и правки не теряются и не возвращаются */
+const hash=v=>{const s=canon(v);let a=0xdeadbeef,b=0x41c6ce57;for(let i=0;i<s.length;i++){const c=s.charCodeAt(i);a=Math.imul(a^c,2654435761);b=Math.imul(b^c,1597334677)}a=Math.imul(a^a>>>16,2246822507)^Math.imul(b^b>>>13,3266489909);b=Math.imul(b^b>>>16,2246822507)^Math.imul(a^a>>>13,3266489909);return(4294967296*(2097151&b)+(a>>>0)).toString(36)};
+const hashes=o=>Object.fromEntries(Object.entries(o).map(([k,v])=>[k,hash(v)]));
+const base={get(app){try{const b=JSON.parse(localStorage.getItem('sasha-base-'+app)||'null');return b&&b.uid===read()?.uid?b.h:null}catch(e){return null}},set(app,h){try{localStorage.setItem('sasha-base-'+app,JSON.stringify({uid:read()?.uid,h}))}catch(e){}}};
+function three(B,L,R,both=(l,r)=>l){const out={};let changed=false;B=B||{};
+  for(const k of new Set([...Object.keys(L),...Object.keys(R)])){const l=L[k],r=R[k],b=B[k],hl=l===undefined?undefined:hash(l),hr=r===undefined?undefined:hash(r);let v;
+    if(hl===hr)v=l;else if(hl===b)v=r;else if(hr===b)v=l;else v=l===undefined?r:r===undefined?l:both(l,r);
+    if(v!==undefined)out[k]=v;if((v===undefined?undefined:v===l?hl:hash(v))!==hl)changed=true}
+  return{out,changed}}
+return{ready:!CFG.key.startsWith('__')&&!window.claude,AErr,canon,channel,three,hashes,base,on:()=>!!read(),email:()=>read()?.email||'',
+  async up(e,p){e=mail(e);if(String(p).length<8)throw new AErr(MSG.WEAK_PASSWORD);enter(await id('signUp',{email:e,password:p,returnSecureToken:true}),e)},
+  async inn(e,p){e=mail(e);enter(await id('signInWithPassword',{email:e,password:p,returnSecureToken:true}),e)},
+  async forgot(e){e=mail(e);if(!e)throw new AErr(MSG.MISSING_EMAIL);try{await id('sendOobCode',{requestType:'PASSWORD_RESET',email:e})}catch(x){if(x.code!=='EMAIL_NOT_FOUND')throw x}},
+  out(){keep(null)}}
+})();
+
 /* ============ СЛОВА: карточки и интервальное повторение (бывшее приложение «Мнемо») ============
  Данные лежат в той же базе IndexedDB «mnemo», поэтому слова из Мнемо на этом же устройстве видны сразу.
  Снаружи берутся: route, renderSide, petals, saveFile, nextLink. */
@@ -5033,9 +5097,9 @@ function migrate(s){const d=defaults();s.settings=Object.assign(d.settings,s.set
  s.decks=s.decks||[];s.cards=s.cards||[];s.log=s.log||{};
  s.cards.forEach(c=>{c.srs=c.srs||newSrs();c.stats=c.stats||{ok:0,bad:0}});if(!s.settings.lastBackup)s.settings.lastBackup=Date.now();return s}
 function reindex(){CI.clear();DB.cards.forEach(c=>CI.set(c.id,c))}
-let saveT=null;
+let saveT=null,sync=false;
 function save(){clearTimeout(saveT);saveT=setTimeout(flush,200)}
-async function flush(){clearTimeout(saveT);saveT=null;try{await Store.put(DB)}catch(e){console.error(e);toast('Не получилось сохранить: '+(e.message||e),'bad')}}
+async function flush(){clearTimeout(saveT);saveT=null;try{await Store.put(DB);if(!sync)Sync.dirty()}catch(e){console.error(e);toast('Не получилось сохранить: '+(e.message||e),'bad')}}
 addEventListener('pagehide',()=>{if(saveT)flush()});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&saveT)flush()});
 
@@ -5796,6 +5860,25 @@ return{ready:false,
  day:k=>{const L=DB&&DB.log[k];return L?L.n+L.a:0},
  decks:()=>DB?DB.decks:[],countIn,deckTile,todayBox,wire,newTile,addReady,addVerbs,delVerb,hasVerb,importModal,
  get set(){return DB.settings},save,flush,
+/* для облака: наборы, карточки, дни и настройки по отдельности, чтобы правки и удаления с разных устройств сводились верно */
+ pack(){if(!this.ready)return null;const o={};DB.decks.forEach((d,i)=>o['d:'+d.id]={...d});DB.cards.forEach(c=>o['c:'+c.id]=c);for(const k in DB.log)o['l:'+k]=DB.log[k];const st={...DB.settings};delete st.lastBackup;o.set=st;return DB.decks.length||DB.cards.length||Object.keys(DB.log).length||Acc.base.get('sakura-words')?{v:1,o}:null},
+ hashes:p=>Acc.hashes(p.o),
+ async unpack(p,B){if(saveT)await flush();const R=p.o,L=(this.pack()||{o:{}}).o,before=Acc.canon(L);
+  /* одинаковые наборы и карточки, добавленные на двух устройствах отдельно, считаются одной записью */
+  const known=B||{},nm=d=>String(d.name||'').trim().toLowerCase(),rd={},rc={},dm={};
+  for(const k in R)if(k[0]==='d'&&!(k in L))rd[nm(R[k])]=k;
+  for(const k in L)if(k[0]==='d'&&!(k in R)&&!(k in known)&&rd[nm(L[k])]){dm[k.slice(2)]=rd[nm(L[k])].slice(2);L[rd[nm(L[k])]]=R[rd[nm(L[k])]];delete L[k]}
+  const ck=c=>c.deckId+'|'+norm(c.front)+'|'+norm(c.back),best=(a,b)=>{const m=(b.srs?.reps||0)>(a.srs?.reps||0)?b:a,x=m===a?b:a;return{...m,note:m.note||x.note||'',frontImg:m.frontImg||x.frontImg||'',backImg:m.backImg||x.backImg||'',starred:!!(m.starred||x.starred)}};
+  for(const k in L)if(k[0]==='c'&&dm[L[k].deckId])L[k]={...L[k],deckId:dm[L[k].deckId]};
+  for(const k in R)if(k[0]==='c'&&!(k in L)&&!(k in known))rc[ck(R[k])]=k;
+  for(const k in L)if(k[0]==='c'&&!(k in R)&&!(k in known)){const q=rc[ck(L[k])];if(q){L[q]={...best(L[k],R[q]),id:R[q].id};delete L[k]}}
+  if(!B&&R.set)L.set=R.set;
+  const{out}=Acc.three(B,L,R,(l,r)=>'front'in l&&'front'in r?best(l,r):'n'in l&&'a'in l?(r.n+r.a>l.n+l.a?r:l):l);
+  const nd={v:1,decks:[],cards:[],log:{},settings:{...DB.settings,...out.set,lastBackup:DB.settings.lastBackup}};for(const k in out){if(k[0]==='d')nd.decks.push(out[k]);else if(k.startsWith('c:'))nd.cards.push(out[k]);else if(k.startsWith('l:'))nd.log[k.slice(2)]=out[k]}
+  const ids=new Set(nd.decks.map(d=>d.id));nd.cards=nd.cards.filter(c=>ids.has(c.deckId));
+  /* порядок как был здесь, новое в конец */
+  const po=new Map(DB.decks.map((d,i)=>[dm[d.id]||d.id,i])),pc=new Map(DB.cards.map((c,i)=>[c.id,i])),by=(m)=>(a,b)=>(m.get(a.id)??1e9)-(m.get(b.id)??1e9)||(a.created||0)-(b.created||0)||(a.id<b.id?-1:1);nd.decks.sort(by(po));nd.cards.sort(by(pc));
+  const old=DB;/* карточка на экране должна остаться тем же объектом */nd.cards=nd.cards.map(c=>{const e=CI.get(c.id);if(!e||e===c)return c;for(const k in e)if(!(k in c))delete e[k];return Object.assign(e,c)});DB=migrate(nd);reindex();const ch=Acc.canon((this.pack()||{}).o||{})!==before;if(!ch){DB=old;reindex();return false}sync=true;try{await flush()}finally{sync=false}return true},
  dump:()=>DB,lastBackup:()=>DB.settings.lastBackup,markBackup(){DB.settings.lastBackup=Date.now();save()},
  merge:mergeData,async replace(j){DB=migrate({decks:j.decks,cards:j.cards,log:j.log,settings:j.settings,v:1});reindex();await flush()},
  async wipe(){DB=defaults();reindex();await flush()}}
@@ -6359,15 +6442,16 @@ function adopt(j){const d=fresh0();DB=Object.assign(d,j,{set:Object.assign(d.set
 try{const j=JSON.parse(localStorage.getItem(KEY));if(j)adopt(j)}catch(e){}
 let cloud=null,cloudT;
 function save(){DB.ts=Date.now();try{localStorage.setItem(KEY,JSON.stringify(DB))}catch(e){}
-  if(cloud){clearTimeout(cloudT);cloudT=setTimeout(pushCloud,3000)}}
+  if(cloud){clearTimeout(cloudT);cloudT=setTimeout(pushCloud,3000)}Sync.dirty()}
 function pushCloud(){if(cloud)cloud.set({json:JSON.stringify(DB)}).catch(()=>{})}
 /* объединение двух копий прогресса, чтобы занятия с разных устройств не терялись */
-function merge(a,b){const n=a.ts>=b.ts?a:b,o=n===a?b:a,r=JSON.parse(JSON.stringify(n));
+function merge(a,b){/* прогресс стёрли на одном из устройств: старый не возвращаем */if((a.wiped||0)!==(b.wiped||0))return(a.wiped||0)>(b.wiped||0)?a:b;const n=a.ts>=b.ts?a:b,o=n===a?b:a,r=JSON.parse(JSON.stringify(n));
   for(const k in o.top)if(!r.top[k]||(o.top[k].ts||0)>(r.top[k].ts||0))r.top[k]=o.top[k];
   for(const k in o.miss)if(!r.miss[k]&&o.miss[k].ts>(n.top[o.miss[k].tp]?.ts||0))r.miss[k]=o.miss[k];
   for(const k in o.log)if(!r.log[k]||o.log[k].n>r.log[k].n)r.log[k]=o.log[k];
   for(const k in o.best)r.best[k]=Math.max(r.best[k]||0,o.best[k]);
   for(const k in o.txt)r.txt[k]=Math.max(r.txt[k]||0,o.txt[k]);
+  for(const k in o.seen)r.seen[k]=Math.max(r.seen[k]||0,o.seen[k]);
   if(o.delf){r.delf=r.delf||{best:{},ex:{},txt:{}};if(!r.delf.lv&&o.delf.lv)r.delf.lv=o.delf.lv;for(const k in o.delf.best)r.delf.best[k]=Math.max(r.delf.best[k]||0,o.delf.best[k]);for(const k of['ex','txt'])for(const i in o.delf[k])if(!r.delf[k][i])r.delf[k][i]=o.delf[k][i];if(o.delf.er){r.delf.er=r.delf.er||{};for(const i in o.delf.er)if(!r.delf.er[i]||r.delf.er[i].t<o.delf.er[i].t)r.delf.er[i]=o.delf.er[i]}}return r}
 async function initCloud(){try{if(!window.claude?.use)return;const[db,user]=await Promise.all([claude.use('db'),claude.use('user')]);if(!db||!user)return;const id=await user.id();if(!id)return;
   const doc=db.doc('data/users/'+id+'/progress'),s=await doc.get();if(s.metadata?.fromCache&&!s.exists)return;
@@ -6375,6 +6459,23 @@ async function initCloud(){try{if(!window.claude?.use)return;const[db,user]=awai
   cloud=doc;if(DB.ts)pushCloud();
   const wd=db.doc('data/users/'+id+'/words'),w=await wd.get();let last='';if(w.exists){const r=Words.merge(JSON.parse(w.data().json));if((r.added||r.upd)&&!RUN&&/^(home|words)?$/.test(location.hash.slice(1)))route()}
   setInterval(()=>{if(!Words.count())return;const s=JSON.stringify(Words.dump());if(s!==last){last=s;wd.set({json:s}).catch(()=>{})}},20000)}catch(e){}}
+/* аккаунт: прогресс и слова одинаковы на всех устройствах. Прогресс и слова идут разными каналами, слова могут быть большими из-за картинок */
+const Sync=(()=>{let t,err='',st='off',at=0,busy=false,again=false,cp,cw;const on=()=>Acc.ready&&Acc.on();
+  const chP=()=>cp||(cp=Acc.channel('sakura',{get:()=>DB.ts?DB:null,put(R,first){const b=Acc.canon(DB),j=Object.assign(fresh0(),R),m=merge(DB,j);if(first&&!DB.wiped)m.set=Object.assign({},DB.set,j.set);adopt(m);const ch=Acc.canon(DB)!==b;if(ch){try{localStorage.setItem(KEY,JSON.stringify(DB))}catch(e){}applyTheme()}return ch}}));
+  const chW=()=>cw||(cw=Acc.channel('sakura-words',{get:()=>Words.pack(),put:(R,first)=>Words.unpack(R,Acc.base.get('sakura-words')),done:d=>d&&Acc.base.set('sakura-words',Words.hashes(d))}));
+  const quiet=()=>!RUN&&!$('.modal-back')&&/^(home|verbs|words|mistakes|delf(-[ab][12])?)?$/.test(location.hash.slice(1))&&!$$('#main input,#main textarea').some(x=>x.value&&x.type!=='checkbox');
+  const label=()=>({off:'Войти в аккаунт',sync:'Сохраняю…',ok:'Сохранено в облаке',err})[st];
+  const set=s=>{st=s;const x=$('#acst');if(x)x.textContent=label()};
+  async function run(){if(!on())return false;if(busy){again=true;return false}busy=true;set('sync');let ok=false;try{const a=await chP()();let b=false;if(Words.ready)b=await chW()();at=Date.now();set('ok');ok=true;if((a||b)&&quiet())route()}catch(e){err=e instanceof Acc.AErr?e.message:'Не получилось сохранить в облако';set(on()?'err':'off')}busy=false;if(again){again=false;dirty()}return ok}
+  function dirty(){if(!on())return;clearTimeout(t);t=setTimeout(run,3000)}
+  function init(){if(!Acc.ready)return;run();document.addEventListener('visibilitychange',()=>run());setInterval(()=>{if(!document.hidden)run()},60000)}
+  function form(h){if(!h)return;if(on()){h.innerHTML=`<h2>Аккаунт</h2><p>Вход выполнен: <b>${esc(Acc.email())}</b></p><p class="muted">Прогресс, ошибки, уроки, DELF и слова сохраняются сами. На другом устройстве войди с той же почтой и паролем, и всё появится там. Без интернета тоже можно заниматься: изменения отправятся позже.</p><p class="muted" id="acst" role="status">${label()}</p><div class="act" style="justify-content:flex-start"><button class="btn primary" data-s>${ic('repeat')}Обновить сейчас</button><button class="btn" data-o>Выйти</button></div>`;$('[data-s]',h).onclick=run;$('[data-o]',h).onclick=()=>{Acc.out();st='off';toast('Готово. Прогресс на этом устройстве остался');form(h)};return}
+    h.innerHTML=`<h2>Аккаунт</h2><p class="muted">Войди, и прогресс и слова будут одинаковыми на телефоне, планшете и компьютере. Данные закрытые, их видно только под этим аккаунтом. Он общий с «Лемоньей».</p><form><div class="set-row"><label class="t" for="acm">Почта</label><input type="email" id="acm" name="email" autocomplete="username" required></div><div class="set-row"><label class="t" for="acp">Пароль<small>Не меньше 8 знаков</small></label><input type="password" id="acp" name="password" autocomplete="current-password" minlength="8" required></div><p role="alert" data-m hidden></p><div class="act" style="justify-content:flex-start"><button class="btn primary" type="submit">Войти</button><button class="btn" type="button" data-n>Создать аккаунт</button><button class="btn" type="button" data-f>Забыла пароль</button></div></form>`;
+    const f=$('form',h),msg=x=>{const p=$('[data-m]',h);p.hidden=!x;p.textContent=x},E=()=>$('#acm',h).value,P=()=>$('#acp',h).value;let b=false;
+    const go1=async g=>{if(b)return;b=true;msg('Минутку…');try{await g()}catch(e){msg(e instanceof Acc.AErr?e.message:'Что-то пошло не так, попробуй ещё раз')}b=false},inn=async()=>{const ok=await run();toast(ok?'Вход выполнен, всё сохранено в облаке':err);renderSide();if(h.isConnected)form(h)};
+    f.onsubmit=e=>{e.preventDefault();go1(async()=>{await Acc.inn(E(),P());await inn()})};$('[data-n]',h).onclick=()=>{if(f.reportValidity())go1(async()=>{await Acc.up(E(),P());await inn()})};
+    $('[data-f]',h).onclick=()=>go1(async()=>{await Acc.forgot(E());msg('Если такой аккаунт есть, на почту придёт письмо со ссылкой для нового пароля. Проверь и папку «Спам».')})}
+  return{dirty,init,form,on,run}})();
 const log=()=>DB.log[dayKey()]||(DB.log[dayKey()]={n:0,ok:0,fast:0});
 const level=id=>{const s=DB.top[id]?.s||0;return s>=88?5:s>=70?4:s>=50?3:s>=28?2:s>=10?1:0};
 const LVL=['ещё бутон','первый лепесток','раскрывается','почти цветок','распустился','на автомате'];
@@ -6488,7 +6589,7 @@ function viewHome(m){
   // незаконченные темы, с которых удобно продолжить; если их мало, добавляем следующие по порядку
   const tried=TOPICS.filter(t=>DB.top[t.id]&&level(t.id)<5).sort((a,b)=>(DB.top[b.id].ts||0)-(DB.top[a.id].ts||0)).slice(0,3),cont=[...tried,...TOPICS.filter(t=>!DB.top[t.id])].slice(0,3);
   const step=(href,icon,name,text,done,off)=>`<a class="step ${done?'did':''}" href="#${href}"><span class="sic">${ic(done?'check':icon)}</span><span><b>${name}</b><small>${text}</small></span></a>`;
-  m.innerHTML=`<div class="wrap"><header class="home-head hh"><div><p class="date">${cap(ds)}</p><h1 class="display">${gr}${DB.set.name?', '+esc(DB.set.name):''}</h1></div><a class="btn hs" href="#find">${ic('search')}<span>Найти правило или слово</span></a><a class="btn icon mob" href="#options" aria-label="Настройки">${ic('gear')}</a></header>
+  m.innerHTML=`<div class="wrap"><header class="home-head hh"><div><p class="date">${cap(ds)}</p><h1 class="display">${gr}${DB.set.name?', '+esc(DB.set.name):''}</h1></div><a class="btn hs" href="#find">${ic('search')}<span>Найти правило или слово</span></a><a class="btn icon mob" href="#options" aria-label="Настройки">${ic('gear')}</a></header>${Acc.ready&&!Sync.on()?`<div class="rulecard" style="margin:0 0 22px"><p style="margin:0 0 12px">Войди в аккаунт, и прогресс будет одинаковым на телефоне и компьютере.</p><a class="btn primary" href="#options">Войти</a></div>`:''}
   <section class="hero">${branchSVG(open,fr)}${[0,1,2,3,4,5].map(i=>`<svg class="fall" viewBox="-10 -21 20 22" style="left:${30+i*12}%;animation-duration:${9+i*1.7}s;animation-delay:${-i*2.6}s"><path d="${PETAL}"/></svg>`).join('')}
   <div class="hero-txt"><h2>${full?'Ветка в полном цвету':got?`Раскрылось ${open} из ${BLOOMS} цветков`:'Ветка ждёт первых цветов'}</h2><p>${full?`За сегодня ${got} ${pl(got,'ответ','ответа','ответов')}. Можно отдыхать.`:`Бутоны раскрываются от верных ответов и повторённых слов. До полного цвета ${got?'осталось':'нужно'} ${goal-got}.`}</p>
   <a class="btn primary lg" href="#${go1[0]}">${ic(go1[1])}${go1[2]}</a></div></section>
@@ -6699,26 +6800,28 @@ function viewRules(m){const row=(...c)=>`<tr>${c.map(x=>`<td>${x}</td>`).join(''
 /* ============ НАСТРОЙКИ ============ */
 function viewSet(m){const s=DB.set,lb=Math.max(DB.backup||0,0),sw=(k,t,d)=>`<label class="set-row"><span class="t">${t}<small>${d}</small></span><input type="checkbox" class="sw" data-s="${k}" ${s[k]?'checked':''}></label>`,seg=(k,o)=>`<div class="seg" data-g="${k}">${o.map(([v,n])=>`<button data-v="${v}" class="${String(s[k])===String(v)?'on':''}" aria-pressed="${String(s[k])===String(v)}">${n}</button>`).join('')}</div>`;
   m.innerHTML=`<div class="wrap rules" style="max-width:760px"><header class="home-head"><h1 class="display">Настройки</h1></header>
+  ${Acc.ready?'<section id="acc"></section>':''}
   <section><div class="set-row"><label class="t" for="nm">Имя<small>Для приветствия на главной</small></label><input type="text" id="nm" value="${esc(s.name)}"></div><div class="set-row"><span class="t">Цель на день<small>Сколько верных ответов раскрывают всю ветку</small></span>${seg('goal',[[15,'15'],[30,'30'],[60,'60'],[100,'100']])}</div><div class="set-row"><span class="t">Оформление</span>${seg('theme',[['light','Утро'],['dark','Ночная сакура'],['auto','Как в системе']])}</div>${sw('petals','Лепестки','Падают на главной и после верного ответа')}</section>
   <section>${sw('tr','Перевод после скобок','После верной формы нужно перевести предложение')}${sw('rewrite','Переписывать ошибки','Правильную форму нужно вписать самой')}${sw('say','Озвучивать фразы','Предложение прозвучит после ответа')}${sw('kbd','Не переключать раскладку','Во французской строке печатаются французские буквы, в русской русские')}</section>
   <section><h2>Слова</h2><div class="set-row"><label class="t" for="npd">Новых карточек в день<small>Всего, сколько бы наборов ты ни добавила. Повторение старых слов сюда не входит</small></label><input type="number" id="npd" min="0" max="999" value="${Words.set.newPerDay}"></div><div class="set-row"><label class="t" for="rate">Скорость озвучки слов<small><span id="rv">${Words.set.ttsRate}</span></small></label><input type="range" id="rate" min="0.5" max="1.3" step="0.05" value="${Words.set.ttsRate}"></div></section>
-  <section><h2>Копия и перенос</h2><p class="muted">Всё хранится на этом устройстве. В копию входят и слова, и прогресс по глаголам: с ней можно перейти на другое устройство или вернуть всё, если что-то пропадёт. Копии из Мнемо тоже подходят.${lb?` Последняя копия: ${new Date(lb).toLocaleDateString('ru-RU',{day:'numeric',month:'long'})}.`:''}</p><div class="act" style="justify-content:flex-start"><button class="btn primary" id="bk">${ic('download')}Сохранить копию</button><button class="btn" id="rs">${ic('upload')}Загрузить копию</button></div></section>
+  <section><h2>Копия и перенос</h2><p class="muted">${Acc.ready?'':'Всё хранится на этом устройстве. '}В копию входят и слова, и прогресс по глаголам: с ней можно перейти на другое устройство или вернуть всё, если что-то пропадёт. Копии из Мнемо тоже подходят.${lb?` Последняя копия: ${new Date(lb).toLocaleDateString('ru-RU',{day:'numeric',month:'long'})}.`:''}</p><div class="act" style="justify-content:flex-start"><button class="btn primary" id="bk">${ic('download')}Сохранить копию</button><button class="btn" id="rs">${ic('upload')}Загрузить копию</button></div></section>
   <section class="dsk"><h2>Горячие клавиши</h2><div class="keytable"><span><kbd>Enter</kbd></span><span>Проверить и перейти дальше</span><span><kbd>Пробел</kbd></span><span>Перевернуть карточку</span><span><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> <kbd>4</kbd></span><span>Выбрать вариант; в словах: снова, трудно, хорошо, легко</span><span><kbd>←</kbd> <kbd>→</kbd></span><span>Карточки: «ещё учу» и «знаю»</span><span><kbd>P</kbd> <kbd>S</kbd></span><span>Озвучить карточку, добавить в избранное</span></div></section>
   <section><div class="set-row"><span class="t">Глаголы с нуля<small>Удалит уровни, ошибки, статистику глаголов, уроки и результаты DELF</small></span><button class="btn bad" id="wipe">Удалить прогресс</button></div><div class="set-row"><span class="t">Удалить все слова<small>Исчезнут все наборы, и в Мнемо на этом устройстве тоже</small></span><button class="btn bad" id="wipew">Удалить слова</button></div></section>
   <section><h2>О голосах</h2><p class="muted">Фразы в уроках и на экзамене прочитаны заранее синтезом речи Piper, <a href="https://huggingface.co/rhasspy/piper-voices/tree/main/fr/fr_FR" target="_blank" rel="noopener">французские голоса</a> SIWIS (CC BY 4.0) и UPMC (CC BY-SA 4.0). Отдельные слова и карточки читает голос устройства.</p></section></div>`;
-  $('#npd').onchange=e=>{Words.set.newPerDay=Math.max(0,parseInt(e.target.value)||0);Words.save();renderSide()};$('#rate').oninput=e=>{Words.set.ttsRate=+e.target.value;$('#rv').textContent=e.target.value;Words.save()};
+  Sync.form($('#acc'));$('#npd').onchange=e=>{Words.set.newPerDay=Math.max(0,parseInt(e.target.value)||0);Words.save();renderSide()};$('#rate').oninput=e=>{Words.set.ttsRate=+e.target.value;$('#rv').textContent=e.target.value;Words.save()};
   $('#bk').onclick=backupAll;$('#rs').onclick=restoreFile;
   $$('[data-s]',m).forEach(x=>x.onchange=()=>{s[x.dataset.s]=x.checked;save();applyTheme()});
   $$('[data-g]',m).forEach(g=>$$('button',g).forEach(b=>b.onclick=()=>{const v=b.dataset.v;s[g.dataset.g]=g.dataset.g==='goal'?+v:v;save();applyTheme();$$('button',g).forEach(x=>{x.classList.toggle('on',x===b);x.setAttribute('aria-pressed',x===b)})}));
   $('#nm').oninput=e=>{s.name=e.target.value.trim();save()};
   $('#wipew').onclick=()=>{const b=modal(`<h2>Удалить все слова?</h2><p>Исчезнут все наборы и карточки: ${Words.count()}. Вернуть их можно будет только из копии.</p><div class="m-foot"><button class="btn" data-x>Оставить</button><button class="btn bad" id="yes">Удалить слова</button></div>`);$('#yes').onclick=async()=>{await Words.wipe();b.close();toast('Слова удалены');go('words')}};
-  $('#wipe').onclick=()=>{const b=modal(`<h2>Удалить прогресс?</h2><p>Уровни, ошибки и статистика исчезнут. Вернуть их не получится.</p><div class="m-foot"><button class="btn" data-x>Оставить</button><button class="btn bad" id="yes">Удалить прогресс</button></div>`);$('#yes').onclick=()=>{const keep=DB.set;DB=fresh0();DB.set=keep;save();b.close();toast('Прогресс удалён');go('home')}}}
+  $('#wipe').onclick=()=>{const b=modal(`<h2>Удалить прогресс?</h2><p>Уровни, ошибки и статистика исчезнут. Вернуть их не получится.</p><div class="m-foot"><button class="btn" data-x>Оставить</button><button class="btn bad" id="yes">Удалить прогресс</button></div>`);$('#yes').onclick=()=>{const keep=DB.set;DB=fresh0();DB.set=keep;DB.wiped=Date.now();save();b.close();toast('Прогресс удалён');go('home')}}}
 
 applyTheme();
 /* ждём базу слов не дольше секунды, чтобы страница открывалась сразу */
 const wordsUp=Words.init().catch(()=>{});
 Promise.race([wordsUp,new Promise(r=>setTimeout(r,1000))]).then(()=>{const late=!Words.ready;route();if(late)wordsUp.then(()=>{if(!RUN)route()});initCloud()});
 if('serviceWorker' in navigator&&location.protocol==='https:')addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+wordsUp.then(()=>Sync.init());
 
 }
 </script>
