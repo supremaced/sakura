@@ -2,8 +2,8 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8">
-<title>Сакура: французский</title>
-<meta name="claude:search" content="Приложение для французского и подготовки к DELF: 47 уроков от A1 до B2 с правилами, упражнениями, словарями, фонетикой и озвучкой, тренажёр глаголов на скобки и перевод, карточки слов с интервальным повторением вместо Мнемо, четыре части экзамена DELF, пробные экзамены и медиатека с плеером. Розовый дизайн с веткой сакуры, которая расцветает от верных ответов. Похоже на Quizlet, Anki и тетрадь по спряжению в одном месте.">
+<title>Сакура</title>
+<meta name="robots" content="noindex">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -371,6 +371,13 @@ input.gapw{display:inline-block;height:32px;padding:0 6px;border:0;border-bottom
   .rules>section{padding:20px 18px}.rules td{font-size:16px}.rules .conj td:last-child{font-size:16px}
   .sk .act .btn.lg{flex:1}
 }
+/* страница входа */
+.shut .app{display:block}.shut .side,.shut #dock{display:none!important}.shut main{padding:0;max-width:none}
+.gate{min-height:100vh;min-height:100dvh;display:grid;grid-template-rows:1fr auto;background:linear-gradient(var(--sky),var(--bg) 70%);overflow:hidden}
+.gbox{align-self:center;justify-self:center;width:min(440px,100% - 40px);padding:calc(36px + env(safe-area-inset-top)) 0 24px}.gbox h1{margin:0 0 22px;font-size:40px}
+.gbox form{display:grid;gap:8px;justify-items:start}.gbox label{font-weight:600}.gbox input{min-height:46px;font-size:16px;margin-bottom:10px}.gbox p{margin:0 0 6px}
+.gtree{position:relative;height:clamp(190px,38vh,340px)}.gtree .branch{position:absolute;bottom:0;right:0;height:100%;aspect-ratio:570/318;max-width:50%;overflow:visible}[data-mode=dark] .gtree{--bark:#6B3349;--bark2:#8A4A62}.gtree .branch+.branch{right:auto;left:0;transform:scaleX(-1)}.gtree .branch>circle{display:none}
+@media (max-width:760px){.gtree .branch{max-width:100%}.gtree .branch+.branch{display:none}}
 @media (prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}.fall,.petal{display:none}}
 .calm .fall{display:none}
 
@@ -6469,15 +6476,15 @@ return{view,pause,sync}})();
 
 /* ============ СИНХРОНИЗАЦИЯ ============
    Вход и облако в acct.js, слияние в synccore.js. Здесь: когда читать и писать и как показать новое. */
-const Sync=(()=>{const S=SyncCore;let t,err='',st='off',busy=false,again=false,pend=false,X=null,v1=null,v2=null,l1='',l2='',uid='',applying=false;const on=()=>Acc.ready&&Acc.on();
+const Sync=(()=>{const S=SyncCore;let t,err='',st='off',busy=false,again=false,pend=false,X=null,v1=null,v2=null,l1='',l2='',uid='',applying=false,shut=false;const on=()=>Acc.ready&&Acc.on();
 /* служебная память: какая запись когда менялась. Лежит отдельно от слов. again: память пропала, но устройство уже синхронизировалось */
 let idb=null;const kv=async(m,f)=>{const d=await(idb=idb||new Promise((ok,no)=>{const r=indexedDB.open('sakura-sync',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)}));return new Promise((ok,no)=>{const x=d.transaction('kv',m),r=f(x.objectStore('kv'));x.oncomplete=()=>ok(r&&r.result);x.onerror=x.onabort=()=>no(x.error)})};
 const known=()=>{try{return!!localStorage.getItem('sakura-dev')}catch(e){return false}},dev=()=>{let d='';try{d=localStorage.getItem('sakura-dev')||'';if(!d)localStorage.setItem('sakura-dev',d=Date.now().toString(36)+Math.random().toString(36).slice(2,7))}catch(e){}return d||'x'};
 const loadX=async()=>{let x=null;try{x=await kv('readonly',s=>s.get('meta'))}catch(e){x=X}X=x&&x.M?x:{M:S.newMeta(),again:known()}},saveX=async()=>{try{await kv('readwrite',s=>s.put(X,'meta'))}catch(e){}};
 /* пока идёт занятие, экзамен или пишется текст, данные под ними не меняются: новое появится после */
 const here=()=>location.hash.slice(1)||'home',typing=()=>{const f=document.activeElement;return!!f&&/^(INPUT|TEXTAREA|SELECT)$/.test(f.tagName)};
-const idle=()=>!RUN&&!Delf.inS()&&!$('.modal-back')&&/^(home|words|verbs|mistakes|rules|options|find|media.*|deck-.*|t-.*|delf(-[ab][12])?(-u\d+|-g.*|-v.*|-e)?)$/.test(here())&&(!typing()||here()==='options');
-const redraw=sets=>{const h=here();if(/^(home|verbs|words|mistakes|deck-.*|delf(-[ab][12])?(-u\d+|-g|-v|-e)?)$/.test(h)||sets&&h==='options'&&!typing()){const y=scrollY;route();scrollTo(0,y)}else renderSide()};
+const idle=()=>shut?!RUN:!RUN&&!Delf.inS()&&!$('.modal-back')&&/^(home|words|verbs|mistakes|rules|options|find|media.*|deck-.*|t-.*|delf(-[ab][12])?(-u\d+|-g.*|-v.*|-e)?)$/.test(here())&&(!typing()||here()==='options');
+const redraw=sets=>{if(shut)return;const h=here();if(/^(home|verbs|words|mistakes|deck-.*|delf(-[ab][12])?(-u\d+|-g|-v|-e)?)$/.test(h)||sets&&h==='options'&&!typing()){const y=scrollY;route();scrollTo(0,y)}else renderSide()};
 const label=()=>({off:'Войти',sync:'Сохраняю…',ok:pend?'Сохранено. Новое с других устройств появится после занятия':'Сохранено в облаке',err})[st];
 const set=s=>{st=s;const x=$('#acst');if(x)x.textContent=label()};
 /* первая версия облака хранила прогресс и слова в другом виде, её тоже понимаем */
@@ -6518,14 +6525,26 @@ async function pass(){for(let k=0;k<6;k++){if(!on())return;if(uid!==Acc.uid()){u
   if(pend)v1=v2=null;/* чужое ещё не показано: в следующий раз прочитать снова */
   if(!clash)return;await new Promise(z=>setTimeout(z,300+Math.random()*900))}
   throw new Acc.AErr('Облако занято, повторю позже','busy')}
-async function run(){if(!on())return false;if(busy){again=true;return false}busy=true;set('sync');let ok=false;try{await(navigator.locks?navigator.locks.request('sakura-sync',pass):pass());ok=on();set(ok?'ok':'off')}catch(e){if(!(e instanceof Acc.AErr))console.warn(e);err=e instanceof Acc.AErr?e.message:'Не получилось сохранить в облако';set(on()?'err':'off')}busy=false;if(again){again=false;dirty()}return ok}
+/* вход закончился (выход в другой вкладке, новый пароль): после занятия снова страница входа */
+const check=()=>{if(locked()&&!shut&&idle())route()};
+async function run(){if(!on()){check();return false}if(busy){again=true;return false}busy=true;set('sync');let ok=false;try{await(navigator.locks?navigator.locks.request('sakura-sync',pass):pass());ok=on();set(ok?'ok':'off')}catch(e){if(!(e instanceof Acc.AErr))console.warn(e);err=e instanceof Acc.AErr?e.message:'Не получилось сохранить в облако';set(on()?'err':'off')}busy=false;if(again){again=false;dirty()}check();return ok}
 function dirty(){if(!on()||applying)return;clearTimeout(t);t=setTimeout(run,3000)}
 function routed(){if(pend&&on()&&idle()){clearTimeout(t);t=setTimeout(run,400)}}
 function init(){if(!Acc.ready)return;run();document.addEventListener('visibilitychange',()=>run());addEventListener('online',()=>run());setInterval(()=>{if(!document.hidden)run()},60000)}
-function form(h){if(!h)return;if(on()){h.innerHTML=`<h2>Твои данные</h2><p class="muted">Прогресс, ошибки, уроки, DELF и слова сохраняются сами. На другом устройстве войди с тем же логином и паролем, и всё появится там. Без интернета тоже можно заниматься: изменения отправятся позже.</p><p class="muted" id="acst" role="status">${label()}</p><div class="act" style="justify-content:flex-start"><button class="btn primary" data-s>${ic('repeat')}Обновить сейчас</button><button class="btn" data-o>Выйти</button></div>`;$('[data-s]',h).onclick=run;$('[data-o]',h).onclick=()=>{Acc.out();st='off';toast('Готово. Прогресс на этом устройстве остался');form(h)};return}
-  h.innerHTML=`<h2>Вход</h2><p class="muted">Войди, и прогресс и слова будут одинаковыми на телефоне, планшете и компьютере. Логин и пароль те же, что в «Лемонье».</p><form><div class="set-row"><label class="t" for="acm">Логин</label><input type="text" id="acm" name="login" autocomplete="username" autocapitalize="none" spellcheck="false" required></div><div class="set-row"><label class="t" for="acp">Пароль</label><input type="password" id="acp" name="password" autocomplete="current-password" required></div><p role="alert" data-m hidden></p><div class="act" style="justify-content:flex-start"><button class="btn primary" type="submit">Войти</button></div></form>`;
-  const x=$('[data-m]',h);let b=false;$('form',h).onsubmit=async e=>{e.preventDefault();if(b)return;b=true;x.hidden=false;x.textContent='Минутку…';try{await Acc.inn($('#acm',h).value,$('#acp',h).value);const ok=await run();toast(ok?'Вход выполнен, всё сохранено в облаке':err);renderSide();if(h.isConnected)form(h)}catch(q){x.textContent=q instanceof Acc.AErr?q.message:'Что-то пошло не так, попробуй ещё раз'}b=false}}
-return{dirty,routed,init,form,on,run}})();
+/* блок в настройках */
+function form(h){if(!h||!on())return;h.innerHTML=`<h2>Твои данные</h2><p class="muted">Прогресс, ошибки, уроки, DELF и слова сохраняются сами. На другом устройстве войди с тем же логином и паролем, и всё появится там. Без интернета тоже можно заниматься: изменения отправятся позже.</p><p class="muted" id="acst" role="status">${label()}</p><div class="act" style="justify-content:flex-start"><button class="btn primary" data-s>${ic('repeat')}Обновить сейчас</button><button class="btn" data-o>Выйти</button></div>`;
+  $('[data-s]',h).onclick=run;$('[data-o]',h).onclick=async e=>{e.currentTarget.disabled=true;await within(run(),5000);Acc.out();st='off';route()}}
+const within=(p,ms)=>Promise.race([p,new Promise(z=>setTimeout(z,ms))]);
+/* страница входа: без него видна только она, и на ней нет ни слова о том, что внутри. Прогресс на устройстве при этом остаётся.
+   Внутри Claude входа нет: там страница и так открыта только владельцу */
+const locked=()=>Acc.ready&&!on();
+function gate(){if(shut)return;shut=true;document.body.classList.add('shut');document.title='Сакура';Media.pause();$('#side').innerHTML='';const m=$('#main');m.className='';
+  m.innerHTML=`<div class="gate"><div class="gbox"><h1 class="display">Сакура</h1><form><label for="acm">Логин</label><input type="text" id="acm" name="login" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" required><label for="acp">Пароль</label><input type="password" id="acp" name="password" autocomplete="current-password" required><p role="alert" data-m hidden></p><button class="btn primary lg" type="submit">Войти</button></form></div><div class="gtree" aria-hidden="true">${branchSVG(BLOOMS)}${branchSVG(BLOOMS)}${[0,1,2,3].map(i=>`<svg class="fall" viewBox="-10 -21 20 22" style="left:${22+i*18}%;animation-duration:${10+i*1.9}s;animation-delay:${-i*3.1}s"><path d="${PETAL}"/></svg>`).join('')}</div></div>`;
+  const x=$('[data-m]',m),say=t=>{x.hidden=false;x.textContent=t};let b=false;$('form',m).onsubmit=async e=>{e.preventDefault();if(b)return;b=true;say('Минутку…');
+    try{await Acc.inn($('#acm').value,$('#acp').value)}catch(q){b=false;return say(q instanceof Acc.AErr?q.code==='net'?'Нет интернета. Он нужен, чтобы войти':q.message:'Что-то пошло не так, попробуй ещё раз')}
+    await within(wordsUp.then(run),8000);route();if(st==='err')toast(err)}}
+function open(){if(shut){shut=false;document.body.classList.remove('shut')}}
+return{dirty,routed,init,form,on,run,locked,gate,open}})();
 
 /* ============ ЗНАЧКИ ============ */
 const I={
@@ -6645,7 +6664,7 @@ let RUN=null,keyH=null,stopT=null;
 const topById=id=>TOPICS.find(t=>t.id===id);
 function applyTheme(){document.documentElement.dataset.mode=DB.set.theme==='auto'?(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'):DB.set.theme;document.body.classList.toggle('calm',!DB.set.petals)}
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change',applyTheme);
-function renderSide(){const h=location.hash.slice(1)||'home',due=dueList().length+Delf.errDue(),w=Words.due(),W=isWords(h),on=k=>h===k||(k==='words'&&W)||(k==='verbs'&&/^(t|text|fast)-/.test(h))?'class="on" aria-current="page"':'',D=Words.decks();
+function renderSide(){if(Sync.locked())return;const h=location.hash.slice(1)||'home',due=dueList().length+Delf.errDue(),w=Words.due(),W=isWords(h),on=k=>h===k||(k==='words'&&W)||(k==='verbs'&&/^(t|text|fast)-/.test(h))?'class="on" aria-current="page"':'',D=Words.decks();
   const DS=D.length>10?[...D.filter(d=>!/^v-/.test(d.src||'')||new RegExp('-'+d.id+'$').test(h)),...D.filter(d=>/^v-/.test(d.src||'')&&!new RegExp('-'+d.id+'$').test(h)).slice(-6)].slice(0,12):D;
   const decks=`<div class="side-h"><span>Наборы слов</span></div><div class="tlist">${DS.map(d=>`<a href="#deck-${d.id}" ${new RegExp('-'+d.id+'$').test(h)?'class="on" aria-current="page"':''}><i class="dot" style="background:${esc(d.color)}"></i><span class="nm">${esc(d.emoji?d.emoji+' ':'')}${esc(d.name)}</span><span class="ct">${Words.countIn(d.id)}</span></a>`).join('')||'<a href="#words"><span class="nm">Добавить первый набор</span></a>'}${DS.length<D.length?`<a href="#words"><span class="nm">Все наборы</span><span class="ct">${D.length}</span></a>`:''}</div>`;
   $('#side').innerHTML=`<a class="brand" href="#home">${LOGO}<span>Сакура</span></a>
@@ -6654,6 +6673,7 @@ function renderSide(){const h=location.hash.slice(1)||'home',due=dueList().lengt
 const isWords=h=>h==='words'||/^(deck|flash|learn|test|spell|match)-/.test(h);
 function go(h){if(location.hash==='#'+h)route();else location.hash=h}
 function route(){const h=location.hash.slice(1)||'home';if(h!=='run')RUN=null;clearInterval(stopT);keyH=null;Words.leave();Delf.leave();$$('.modal-back').forEach(m=>m.remove());try{speechSynthesis.cancel()}catch(e){}
+  if(Sync.locked())return Sync.gate();Sync.open();
   const m=$('#main');scrollTo(0,0);m.className=isWords(h)?'wd':h==='home'||h==='verbs'?'':'sk';
   if(h==='run'){if(!RUN)return go('home');RUN.view(m)}
   else if(h==='day')startDay();
@@ -6696,7 +6716,7 @@ function viewHome(m){
   // незаконченные темы, с которых удобно продолжить; если их мало, добавляем следующие по порядку
   const tried=TOPICS.filter(t=>DB.top[t.id]&&level(t.id)<5).sort((a,b)=>(DB.top[b.id].ts||0)-(DB.top[a.id].ts||0)).slice(0,3),cont=[...tried,...TOPICS.filter(t=>!DB.top[t.id])].slice(0,3);
   const step=(href,icon,name,text,done,off)=>`<a class="step ${done?'did':''}" href="#${href}"><span class="sic">${ic(done?'check':icon)}</span><span><b>${name}</b><small>${text}</small></span></a>`;
-  m.innerHTML=`<div class="wrap"><header class="home-head hh"><div><p class="date">${cap(ds)}</p><h1 class="display">${gr}${DB.set.name?', '+esc(DB.set.name):''}</h1></div><a class="btn hs" href="#find">${ic('search')}<span>Найти правило или слово</span></a><a class="btn icon mob" href="#options" aria-label="Настройки">${ic('gear')}</a></header>${Acc.ready&&!Sync.on()?`<div class="rulecard" style="margin:0 0 22px"><p style="margin:0 0 12px">Войди, и прогресс будет одинаковым на телефоне и компьютере.</p><a class="btn primary" href="#options">Войти</a></div>`:''}
+  m.innerHTML=`<div class="wrap"><header class="home-head hh"><div><p class="date">${cap(ds)}</p><h1 class="display">${gr}${DB.set.name?', '+esc(DB.set.name):''}</h1></div><a class="btn hs" href="#find">${ic('search')}<span>Найти правило или слово</span></a><a class="btn icon mob" href="#options" aria-label="Настройки">${ic('gear')}</a></header>
   <section class="hero">${branchSVG(open,fr)}${[0,1,2,3,4,5].map(i=>`<svg class="fall" viewBox="-10 -21 20 22" style="left:${30+i*12}%;animation-duration:${9+i*1.7}s;animation-delay:${-i*2.6}s"><path d="${PETAL}"/></svg>`).join('')}
   <div class="hero-txt"><h2>${full?'Ветка в полном цвету':got?`Раскрылось ${open} из ${BLOOMS} цветков`:'Ветка ждёт первых цветов'}</h2><p>${full?`За сегодня ${got} ${pl(got,'ответ','ответа','ответов')}. Можно отдыхать.`:`Бутоны раскрываются от верных ответов и повторённых слов. До полного цвета ${got?'осталось':'нужно'} ${goal-got}.`}</p>
   <a class="btn primary lg" href="#${go1[0]}">${ic(go1[1])}${go1[2]}</a></div></section>
