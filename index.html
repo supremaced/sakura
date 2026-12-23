@@ -4719,6 +4719,112 @@ const READY=[
  {id:'delf-oral',name:'DELF: фразы для устной части',e:'💬',c:'#A8508F',cards:DELFW.oral.split('\n').map(l=>l.split('='))},
  ...LVS.flatMap(l=>VOC[l].map((t,i)=>({id:`v-${l}-${i+1}`,name:`${l.toUpperCase()}: ${t.ru}`,e:'',c:{a1:'#8FB35A',a2:'#F28CA8',b1:'#6C9BC4',b2:'#A8508F'}[l],cards:vocCards(t)})))];
 
+/* ============ СЛИЯНИЕ ПРОГРЕССА С РАЗНЫХ УСТРОЙСТВ ============
+   Чистые функции без сети и экрана, проверяются отдельно (tests/merge.js). */
+const SyncCore=(()=>{
+/* ---- состояние слов ----
+   d наборы, c тексты карточек, r повторения, x удалённое, s настройки, l счётчики по дням и устройствам.
+   У каждой записи есть время изменения; его ставит stamp, сравнивая слова с тем, что было при прошлой синхронизации. */
+const h53=s=>{let a=0xdeadbeef,b=0x41c6ce57;for(let i=0,c;i<s.length;i++){c=s.charCodeAt(i);a=Math.imul(a^c,2654435761);b=Math.imul(b^c,1597334677)}a=Math.imul(a^a>>>16,2246822507)^Math.imul(b^b>>>13,3266489909);b=Math.imul(b^b>>>16,2246822507)^Math.imul(a^a>>>13,3266489909);return(4294967296*(2097151&b)+(a>>>0)).toString(36)};
+const canon=v=>Array.isArray(v)?'['+v.map(canon).join(',')+']':v&&typeof v==='object'?'{'+Object.keys(v).filter(k=>v[k]!==undefined).sort().map(k=>JSON.stringify(k)+':'+canon(v[k])).join(',')+'}':JSON.stringify(v===undefined?null:v);
+const DK=['name','desc','emoji','color','langFront','langBack','newPerDay','src','created'],DAYMS=864e5;
+const dObj=d=>{const o={};for(const k of DK)if(d[k]!=null)o[k]=d[k];return o};
+const cTup=c=>{const t=[c.deckId,c.front||'',c.back||'',c.note||'',c.starred?1:0,c.created||0];if(c.frontImg||c.backImg)t.push(c.frontImg||'',c.backImg||'');return t};
+const rTup=c=>{const s=c.srs||{},t=c.stats||{};return[s.state||'new',s.due||0,s.ivl||0,s.ease||2.5,s.step||0,s.reps||0,s.lapses||0,t.ok||0,t.bad||0]};
+const fresh=r=>r[0]==='new'&&!r[5]&&!r[7]&&!r[8];
+const newMeta=()=>({c:{},d:{},x:{},s:null,wl:null,pl:null,rst:0});
+/* счётчики: {n,a,newBy:{…}} <-> плоские {n, a, 'newBy/id'} */
+const flat=o=>{const r={};for(const k in o||{}){const v=o[k];if(typeof v==='number'){if(v)r[k]=v}else if(v&&typeof v==='object')for(const i in v)if(typeof v[i]==='number'&&v[i])r[k+'/'+i]=v[i]}return r};
+const unflat=(f,base)=>{const r=JSON.parse(JSON.stringify(base));for(const k in f){const i=k.indexOf('/');if(i<0)r[k]=f[k];else(r[k.slice(0,i)]=r[k.slice(0,i)]||{})[k.slice(i+1)]=f[k]}return r};
+/* L={last:что было видно в прошлый раз, all:{устройство:{день:счётчики}}}. Прошлое до входа лежит под «0» и сливается максимумом, новое складывается */
+function stampLog(L,log,dev){if(!L){const z={};for(const d in log){const f=flat(log[d]);if(Object.keys(f).length)z[d]=f}return{last:JSON.parse(JSON.stringify(z)),all:Object.keys(z).length?{0:z}:{}}}
+  for(const d in log){const f=flat(log[d]),p=L.last[d]||{};for(const k in f){const n=f[k]-(p[k]||0);if(n>0){const a=L.all[dev]=L.all[dev]||{},b=a[d]=a[d]||{};b[k]=(b[k]||0)+n}}L.last[d]=f}return L}
+const mergeLog=(A,B)=>{const r={};for(const S of[A,B])for(const v in S||{})for(const d in S[v])for(const k in S[v][d]){const a=r[v]=r[v]||{},b=a[d]=a[d]||{};b[k]=Math.max(b[k]||0,S[v][d][k])}return r};
+/* память о прошлом пропала: в облаке уже есть почти всё, своим считается только то, чего там нет */
+function seed(M,key,log,all,dev){all=JSON.parse(JSON.stringify(all||{}));const T=sumLog(all),last={};for(const d in log){const f=last[d]=flat(log[d]);for(const k in f){const n=f[k]-((T[d]||{})[k]||0);if(n>0){const a=all[dev]=all[dev]||{},b=a[d]=a[d]||{};b[k]=(b[k]||0)+n}}}M[key]={last,all}}
+const sumLog=A=>{const r={};for(const v in A)for(const d in A[v])for(const k in A[v][d]){const b=r[d]=r[d]||{};b[k]=(b[k]||0)+A[v][d][k]}return r};
+/* sure: база слов та самая, что была после прошлого обмена, поэтому всё, чего в ней нет, удалили нарочно (например, в Мнемо) */
+function stampWords(db,M,dev,now,sure){const seenC={},seenD={},back=sure||(db.re||0)>(M.re||0);M.re=db.re||0;/* back: удалённое раньше вернули нарочно (импорт, копия) */
+  for(const d of db.decks){const h=h53(canon(dObj(d))),e=M.d[d.id];seenD[d.id]=1;if(!e)M.d[d.id]={h,m:back&&M.x[d.id]?now:d.created||now};else if(e.h!==h){e.h=h;e.m=Math.max(now,e.m+1)}}
+  for(const c of db.cards){const r=rTup(c),h=h53(canon(cTup(c))),g=h53(canon(r)),e=M.c[c.id];seenC[c.id]=1;
+    if(!e)M.c[c.id]={h,m:back&&M.x[c.id]?now:c.created||now,g,u:fresh(r)?0:Math.min(now,Math.max(1,r[0]==='review'?r[1]-r[2]*DAYMS:r[1]))};
+    else{if(e.h!==h){e.h=h;e.m=Math.max(now,e.m+1)}if(e.g!==g){e.g=g;e.u=Math.max(now,e.u+1)}}}
+  /* db.gone: удалено кнопкой. Если базу стёр браузер, пропавшее не удаляется, а вернётся из облака */
+  M.lost=0;for(const i in db.gone||{})if(!seenC[i]&&!seenD[i])M.x[i]=Math.max(M.x[i]||0,db.gone[i],(M.c[i]||M.d[i]||{m:0}).m);
+  for(const i in M.c)if(!seenC[i]){if(!M.x[i]){if(sure)M.x[i]=Math.max(now,M.c[i].m);else M.lost++}delete M.c[i]}
+  for(const i in M.d)if(!seenD[i]){if(!M.x[i]){if(sure)M.x[i]=Math.max(now,M.d[i].m);else M.lost++}delete M.d[i]}
+  const so={newPerDay:db.settings.newPerDay,ttsRate:db.settings.ttsRate},sh=h53(canon(so));if(!M.s)M.s={h:sh,m:so.newPerDay===20&&so.ttsRate===.95?0:1};else if(M.s.h!==sh)M.s={h:sh,m:now};
+  M.wl=stampLog(M.wl,db.log,dev);
+  const W={d:{},c:{},r:{},x:{...M.x},s:[M.s.m,so],l:M.wl.all};
+  for(const d of db.decks)W.d[d.id]=[M.d[d.id].m,dObj(d)];
+  for(const c of db.cards){W.c[c.id]=[M.c[c.id].m,cTup(c)];const r=rTup(c);if(M.c[c.id].u)W.r[c.id]=[M.c[c.id].u,r]}return W}
+const later=(a,b)=>!a?b:!b?a:a[0]!==b[0]?(a[0]>b[0]?a:b):canon(a)>=canon(b)?a:b;
+const laterR=(a,b)=>!a?b:!b?a:a[0]===b[0]&&a[1][5]!==b[1][5]?(a[1][5]>b[1][5]?a:b):later(a,b);
+const nk=s=>String(s).toLowerCase().replace(/[’ʼ`]/g,"'").replace(/\s+/g,' ').trim();
+function mergeWords(A,B){B=B||{};const W={d:{},c:{},r:{},x:{},s:later(A.s,B.s),l:mergeLog(A.l,B.l)};
+  for(const S of[A,B])for(const i in S.x||{})W.x[i]=Math.max(W.x[i]||0,S.x[i]);
+  for(const S of[A,B]){for(const i in S.d||{})W.d[i]=later(W.d[i],S.d[i]);for(const i in S.c||{})W.c[i]=later(W.c[i],S.c[i]);for(const i in S.r||{})W.r[i]=laterR(W.r[i],S.r[i])}
+  for(const i in W.d)if(W.x[i]>=W.d[i][0])delete W.d[i];
+  for(const i in W.c)if(W.x[i]>=W.c[i][0])delete W.c[i];
+  return tidy(W)}
+/* один и тот же набор, добавленный на двух устройствах отдельно, становится одним */
+function tidy(W){const by={},cards={};for(const i in W.c){const k=W.c[i][1][0];(cards[k]=cards[k]||[]).push(i)}
+  const key=i=>nk(W.c[i][1][1])+'|'+nk(W.c[i][1][2]),ids=Object.keys(W.d).sort((a,b)=>(W.d[a][1].created||0)-(W.d[b][1].created||0)||(a<b?-1:1));
+  for(const id of ids){const o=W.d[id][1],k=o.src?'s:'+o.src:'n:'+nk(o.name||''),L=by[k]=by[k]||[];let win=null;
+    for(const w of L){if(o.src){win=w;break}const a=new Set((cards[w]||[]).map(key)),c=(cards[id]||[]).map(key);if(c.length&&c.filter(x=>a.has(x)).length*2>=Math.min(a.size,c.length)){win=w;break}}
+    if(!win){L.push(id);continue}
+    const own={};for(const i of cards[win]||[])own[key(i)]=i;
+    for(const i of(cards[id]||[]).sort()){const e=own[key(i)];if(e){const r=laterR(W.r[e],W.r[i]);if(r)W.r[e]=r;delete W.r[i];W.x[i]=Math.max(W.x[i]||0,W.c[i][0]);delete W.c[i]}
+      else{W.c[i]=[W.c[i][0]+1,[win,...W.c[i][1].slice(1)]];(cards[win]=cards[win]||[]).push(i);own[key(i)]=i}}
+    W.x[id]=Math.max(W.x[id]||0,W.d[id][0]);delete W.d[id]}
+  for(const i in W.c)if(!W.d[W.c[i][1][0]])delete W.c[i];
+  for(const i in W.r)if(!W.c[i])delete W.r[i];
+  return W}
+/* записать итог в базу слов на месте: открытая карточка остаётся тем же объектом; вернуть, изменилось ли что-то */
+function applyWords(db,W,M,make){let ch=0;const D=new Map(db.decks.map(d=>[d.id,d])),C=new Map(db.cards.map(c=>[c.id,c]));
+  if(db.decks.some(d=>!W.d[d.id])){db.decks=db.decks.filter(d=>W.d[d.id]);ch++}
+  for(const i of Object.keys(W.d).sort((a,b)=>(W.d[a][1].created||0)-(W.d[b][1].created||0)||(a<b?-1:1))){const o=W.d[i][1];let d=D.get(i);if(!d){d=make.deck({...o,id:i});db.decks.push(d);ch++}else if(canon(dObj(d))!==canon(o)){for(const k of DK)if(o[k]!=null)d[k]=o[k];else delete d[k];ch++}M.d[i]={h:h53(canon(dObj(d))),m:W.d[i][0]}}
+  for(const i in M.d)if(!W.d[i])delete M.d[i];
+  if(db.cards.some(c=>!W.c[c.id])){db.cards=db.cards.filter(c=>W.c[c.id]);ch++}
+  const add=[];
+  for(const i in W.c){const t=W.c[i][1],r=W.r[i];let c=C.get(i);if(!c){c=make.card(t[0],t[1],t[2],{id:i,note:t[3],starred:!!t[4],created:t[5],frontImg:t[6]||'',backImg:t[7]||''});add.push(c);ch++}
+    else if(canon(cTup(c))!==canon(t)){[c.deckId,c.front,c.back,c.note]=t;c.starred=!!t[4];c.created=t[5];c.frontImg=t[6]||'';c.backImg=t[7]||'';ch++}
+    if(r&&canon(rTup(c))!==canon(r[1])){const v=r[1];Object.assign(c.srs,{state:v[0],due:v[1],ivl:v[2],ease:v[3],step:v[4],reps:v[5],lapses:v[6]});c.stats={ok:v[7],bad:v[8]};ch++}
+    M.c[i]={h:h53(canon(cTup(c))),m:W.c[i][0],g:h53(canon(rTup(c))),u:r?r[0]:0}}
+  add.sort((a,b)=>a.created-b.created||(a.id<b.id?-1:1));db.cards.push(...add);
+  for(const i in M.c)if(!W.c[i])delete M.c[i];
+  M.x=W.x;
+  if(W.s&&(W.s[1].newPerDay!==db.settings.newPerDay||W.s[1].ttsRate!==db.settings.ttsRate)){if(W.s[1].newPerDay!=null)db.settings.newPerDay=W.s[1].newPerDay;if(W.s[1].ttsRate!=null)db.settings.ttsRate=W.s[1].ttsRate;ch++}
+  M.s={h:h53(canon({newPerDay:db.settings.newPerDay,ttsRate:db.settings.ttsRate})),m:W.s?W.s[0]:0};
+  ch+=applyLog(db,M,'wl',W.l,{n:0,a:0,newBy:{},bonus:{}});return ch>0}
+function applyLog(db,M,key,all,base){let ch=0;const T=sumLog(all);for(const d in T)if(canon(flat(db.log[d]))!==canon(T[d])){db.log[d]=unflat(T[d],base);ch++}M[key]={last:T,all};return ch}
+
+/* ---- прогресс глаголов и уроков ---- */
+function stampSak(db,M,dev,now,custom=true){const rst=db.wiped||0,h=h53(canon({...db.set,theme:0})),first=!M.k;
+  /* время правки настроек и текстов: по нему видно, где новее */
+  if(first)M.k={};if(M.ph===undefined)db.sts=db.sts||(custom?db.ts||1:0);else if(M.ph!==h&&db.ts)db.sts=now;M.ph=h;
+  if(db.delf){const tm=db.delf.tm=db.delf.tm||{};for(const s of['ex','txt'])for(const i in db.delf[s]||{}){const k=s+'/'+i,g=h53(canon(db.delf[s][i]));if(M.k[k]!==g){tm[k]=M.k[k]===undefined?tm[k]||db.ts||1:now;M.k[k]=g}}}
+  if(M.pl&&M.rst!==rst)M.pl={last:{},all:{}};M.rst=rst;M.pl=stampLog(M.pl,db.log,dev);const o={...db};delete o.log;delete o.backup;delete o.mark;return{db:o,l:M.pl.all,rst}}
+/* объединение двух копий прогресса, чтобы занятия с разных устройств не терялись */
+function mergeDB(a,b){const cl=x=>JSON.parse(JSON.stringify(x)),n=(a.ts||0)>=(b.ts||0)?a:b,o0=n===a?b:a,ra=n.wiped||0,rb=o0.wiped||0;let r=cl(n),o=o0;
+  /* «Удалить прогресс» и «Заменить всё»: из копии, которая об этом не знает, берётся только то, что сделано позже */
+  const after=(x,t)=>{const y={...x,wiped:t,top:{},miss:{},best:{},txt:{},seen:{},log:{},mg:{},delf:{...(x.delf||{}),best:{},ex:{},txt:{},tm:{},er:{}}};for(const k in x.top||{})if((x.top[k].ts||0)>t)y.top[k]=x.top[k];for(const k in x.miss||{})if((x.miss[k].ts||0)>t)y.miss[k]=x.miss[k];const er=(x.delf||{}).er||{};for(const k in er)if(er[k].t>t)y.delf.er[k]=er[k];return y};
+  if(ra>rb)o=after(o0,ra);else if(rb>ra)r=cl(after(n,rb));
+  for(const k of['top','miss','log','best','txt','seen'])r[k]=r[k]||{};
+  for(const k in o.top)if(!r.top[k]||(o.top[k].ts||0)>(r.top[k].ts||0))r.top[k]=o.top[k];
+  r.mg={...(r.mg||{})};for(const k in o.mg||{})r.mg[k]=Math.max(r.mg[k]||0,o.mg[k]);
+  const mt=m=>m.t2||m.ts||0;for(const k in o.miss)if(!r.miss[k]||mt(o.miss[k])>mt(r.miss[k]))r.miss[k]=o.miss[k];for(const k in r.miss)if((r.mg[k]||0)>=mt(r.miss[k]))delete r.miss[k];
+  for(const k in o.log)if(!r.log[k]||o.log[k].n>r.log[k].n)r.log[k]=o.log[k];
+  for(const f of['best','txt','seen'])for(const k in o[f]||{})r[f][k]=Math.max(r[f][k]||0,o[f][k]);
+  if((o.sts||0)>(r.sts||0)){r.set={...r.set,...o.set};r.sts=o.sts}
+  if(o.delf){const d=r.delf=r.delf||{};for(const f of['best','ex','txt'])d[f]=d[f]||{};if(!d.lv&&o.delf.lv)d.lv=o.delf.lv;for(const k in o.delf.best)d.best[k]=Math.max(d.best[k]||0,o.delf.best[k]);
+    const tm=d.tm=d.tm||{},ot=o.delf.tm||{};for(const f of['ex','txt'])for(const i in o.delf[f]||{}){const k=f+'/'+i;if(!(i in d[f])||(ot[k]||0)>(tm[k]||0)){d[f][i]=o.delf[f][i];if(ot[k])tm[k]=ot[k]}}
+    if(o.delf.er){d.er=d.er||{};for(const i in o.delf.er)if(!d.er[i]||d.er[i].t<o.delf.er[i].t)d.er[i]=o.delf.er[i]}}
+  return cl(r)}
+function mergeSak(A,B){const merge=mergeDB;if(!B||!B.db)return A;const ra=A.rst||0,rb=B.rst||0;const db=merge(A.db,B.db);delete db.log;return{db,l:ra===rb?mergeLog(A.l,B.l):ra>rb?A.l:B.l,rst:Math.max(ra,rb)}}
+
+return{h53,canon,newMeta,stampWords,mergeWords,applyWords,stampSak,mergeSak,mergeDB,mergeLog,applyLog,sumLog,seed}})();
+
 /* ============ ВСПОМОГАТЕЛЬНОЕ ============ */
 const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -4972,7 +5078,7 @@ const pipe=async(u,S)=>new Uint8Array(await new Response(new Blob([u]).stream().
 const doc=app=>`${ROOT}/users/${LOGIN}/apps/${app}`;
 /* версия документа: если не изменилась, данные заново не скачиваются */
 async function load(app,known){const D=doc(app);for(let k=0;k<3;k++){const m=await fs(D);if(m.status===404)return{ver:null,data:null};if(!m.ok)throw new AErr('Облако ответило ошибкой '+m.status,'srv');
-    const j=await m.json();if(known&&known===j.updateTime)return{ver:known,same:true};const n=+j.fields.n.integerValue,rev=j.fields.rev.stringValue;
+    const j=await m.json();if(known&&known===j.updateTime)return{ver:known,same:true};const n=+(j.fields.k||j.fields.n).integerValue,rev=j.fields.rev.stringValue;
     const r=await fs(ROOT+':batchGet',{method:'POST',body:JSON.stringify({documents:[...Array(n)].map((_,i)=>`${D}/parts/${i}`)})});if(!r.ok)throw new AErr('Облако ответило ошибкой '+r.status,'srv');
     const P=(await r.json()).filter(x=>x.found).map(x=>x.found).sort((a,b)=>a.name.split('/').pop()-b.name.split('/').pop());
     if(P.length!==n||P.some(p=>p.fields.rev.stringValue!==rev))continue;/* в этот миг писало другое устройство */
@@ -4982,32 +5088,13 @@ async function load(app,known){const D=doc(app);for(let k=0;k<3;k++){const m=awa
 /* запись одним пакетом; если другое устройство успело раньше, вернёт null */
 async function save(app,data,ver){const D=doc(app);let u=new TextEncoder().encode(JSON.stringify(data)),gz='CompressionStream'in window&&'DecompressionStream'in window;if(gz)u=await pipe(u,new CompressionStream('gzip'));
   const n=Math.max(1,Math.ceil(u.length/PART));if(n>MAXP)throw new AErr('Слишком много данных для облака: наверное, в карточках очень большие картинки','big');
-  const rev=Date.now().toString(36)+Math.random().toString(36).slice(2,8),writes=[{update:{name:D,fields:{n:{integerValue:String(n)},rev:{stringValue:rev},gz:{booleanValue:gz},at:{timestampValue:new Date().toISOString()}}},currentDocument:ver?{updateTime:ver}:{exists:false}}];
+  const rev=Date.now().toString(36)+Math.random().toString(36).slice(2,8),writes=[{update:{name:D,fields:{k:{integerValue:String(n)},rev:{stringValue:rev},gz:{booleanValue:gz},at:{timestampValue:new Date().toISOString()}}},currentDocument:ver?{updateTime:ver}:{exists:false}}];
   for(let i=0;i<n;i++)writes.push({update:{name:`${D}/parts/${i}`,fields:{rev:{stringValue:rev},b:{bytesValue:b64(u.subarray(i*PART,(i+1)*PART))}}}});
   const r=await fs(ROOT+':commit',{method:'POST',body:JSON.stringify({writes})});if(r.ok)return(await r.json()).writeResults[0].updateTime;
   const e=(await r.json().catch(()=>({}))).error||{};if(['FAILED_PRECONDITION','ALREADY_EXISTS','ABORTED'].includes(e.status))return null;
   throw new AErr(r.status===429?'Дневной лимит облака исчерпан, сохраню завтра':'Не сохранилось: ошибка '+r.status,'srv')}
-/* одинаковые данные дают одинаковую строку, в каком бы порядке ни шли ключи */
-const canon=v=>JSON.stringify(v,(k,x)=>x&&typeof x==='object'&&!Array.isArray(x)?Object.fromEntries(Object.keys(x).sort().map(q=>[q,x[q]])):x);
 const mail=s=>/^(sasha|саша)$/i.test(String(s||'').trim())?MAIL:'';
-/* sync: get() отдаёт данные, put(remote,first) объединяет их с местными и возвращает true, если на экране что-то поменялось */
-function channel(app,{get,put,done}){let ver=null,last='',uid='',run=null;
-  const go=async()=>{const s=read();if(!s)return false;if(uid!==s.uid){uid=s.uid;ver=null;last=''}let ch=false;
-    for(let k=0;k<6;k++){const r=await load(app,ver);if(!r.same&&r.data){last=canon(r.data);const f='sasha-first-'+app;let first=true;try{first=localStorage.getItem(f)!==uid}catch(e){}if(await put(r.data,first))ch=true}ver=r.ver;
-      const d=get(),c=canon(d);if(d&&c!==last){const v=await save(app,d,ver);if(!v){ver=null;await new Promise(z=>setTimeout(z,300+Math.random()*900));continue}ver=v;last=c}
-      try{localStorage.setItem('sasha-first-'+app,uid)}catch(e){}if(done)await done(d?JSON.parse(c):null);return ch}
-    throw new AErr('Облако занято, повторю позже','busy')};
-  return()=>run||(run=go().finally(()=>run=null))}
-/* трёхстороннее сравнение: что изменилось здесь, а что на другом устройстве с прошлой синхронизации; так удаления и правки не теряются и не возвращаются */
-const hash=v=>{const s=canon(v);let a=0xdeadbeef,b=0x41c6ce57;for(let i=0;i<s.length;i++){const c=s.charCodeAt(i);a=Math.imul(a^c,2654435761);b=Math.imul(b^c,1597334677)}a=Math.imul(a^a>>>16,2246822507)^Math.imul(b^b>>>13,3266489909);b=Math.imul(b^b>>>16,2246822507)^Math.imul(a^a>>>13,3266489909);return(4294967296*(2097151&b)+(a>>>0)).toString(36)};
-const hashes=o=>Object.fromEntries(Object.entries(o).map(([k,v])=>[k,hash(v)]));
-const base={get(app){try{const b=JSON.parse(localStorage.getItem('sasha-base-'+app)||'null');return b&&b.uid===read()?.uid?b.h:null}catch(e){return null}},set(app,h){try{localStorage.setItem('sasha-base-'+app,JSON.stringify({uid:read()?.uid,h}))}catch(e){}}};
-function three(B,L,R,both=(l,r)=>l){const out={};let changed=false;B=B||{};
-  for(const k of new Set([...Object.keys(L),...Object.keys(R)])){const l=L[k],r=R[k],b=B[k],hl=l===undefined?undefined:hash(l),hr=r===undefined?undefined:hash(r);let v;
-    if(hl===hr)v=l;else if(hl===b)v=r;else if(hr===b)v=l;else v=l===undefined?r:r===undefined?l:both(l,r);
-    if(v!==undefined)out[k]=v;if((v===undefined?undefined:v===l?hl:hash(v))!==hl)changed=true}
-  return{out,changed}}
-return{ready:!CFG.key.startsWith('__')&&!window.claude,AErr,canon,channel,three,hashes,base,on:()=>!!read(),login:LOGIN,
+return{ready:!CFG.key.startsWith('__')&&!window.claude,AErr,load,save,uid:()=>read()?.uid||'',on:()=>!!read(),login:LOGIN,
   async inn(l,p){const e=mail(l);if(!e)throw new AErr(MSG.INVALID_PASSWORD);enter(await id('signInWithPassword',{email:e,password:String(p).trim(),returnSecureToken:true}),e)},
   /* пароль придумывается здесь, в браузере, показывается один раз и нигде не хранится; само устройство при этом не входит */
   async create(){const A='abcdefghjkmnpqrstuvwxyz23456789',r=[];while(r.length<12)for(const x of crypto.getRandomValues(new Uint8Array(32)))if(x<A.length*8&&r.length<12)r.push(A[x%A.length]);const p='lemon-'+r.join('').replace(/(.{4})(?=.)/g,'$1-');await id('signUp',{email:MAIL,password:p,returnSecureToken:true});return{login:LOGIN,password:p}},
@@ -5099,6 +5186,8 @@ function migrate(s){const d=defaults();s.settings=Object.assign(d.settings,s.set
 function reindex(){CI.clear();DB.cards.forEach(c=>CI.set(c.id,c))}
 let saveT=null,sync=false;
 function save(){clearTimeout(saveT);saveT=setTimeout(flush,200)}
+/* удалённое кнопкой запоминается: только оно исчезает и на других устройствах, а пропавшее само по себе возвращается */
+const gone=ids=>{const g=DB.gone=DB.gone||{},t=Date.now();for(const i of ids)g[i]=t};
 async function flush(){clearTimeout(saveT);saveT=null;try{await Store.put(DB);if(!sync)Sync.dirty()}catch(e){console.error(e);toast('Не получилось сохранить: '+(e.message||e),'bad')}}
 addEventListener('pagehide',()=>{if(saveT)flush()});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&saveT)flush()});
@@ -5110,7 +5199,7 @@ const countIn=id=>{let n=0;for(const c of DB.cards)if(c.deckId===id)n++;return n
 function newSrs(){return{state:'new',due:0,ivl:0,ease:2.5,step:0,reps:0,lapses:0}}
 function makeCard(deckId,front,back,extra={}){return Object.assign({id:uid(),deckId,front:front||'',back:back||'',note:'',frontImg:'',backImg:'',starred:false,created:Date.now(),srs:newSrs(),stats:{ok:0,bad:0}},extra)}
 function addCards(list){for(const c of list){DB.cards.push(c);CI.set(c.id,c)}save()}
-function delCard(id){DB.cards=DB.cards.filter(c=>c.id!==id);CI.delete(id);save()}
+function delCard(id){gone([id]);DB.cards=DB.cards.filter(c=>c.id!==id);CI.delete(id);save()}
 function makeDeck(o={}){return Object.assign({id:uid(),name:'Новый набор',desc:'',emoji:'📘',color:COLORS[DB.decks.length%COLORS.length],langFront:'auto',langBack:'auto',newPerDay:null,created:Date.now()},o)}
 function todayLog(){const k=dayKey();return DB.log[k]||(DB.log[k]={n:0,a:0,newBy:{},bonus:{}})}
 function logReview(c,wasNew){const L=todayLog();L.n++;if(wasNew)L.newBy[c.deckId]=(L.newBy[c.deckId]||0)+1}
@@ -5261,7 +5350,7 @@ function deckModal(deck){
   else{Object.assign(deck,d);save();m.close();renderSide();route()}};
  $('#dm-ok',el).onclick=ok;$('#dm-name',el).onkeydown=e=>{if(e.key==='Enter')ok()};
  if(!isNew){
-  $('#dm-del',el).onclick=async()=>{const n=countIn(deck.id);m.close();if(await confirmBox('Удалить набор?',`«${deck.name}» и ${nCards(n)} в нём будут удалены. Это нельзя отменить, если нет резервной копии.`)){DB.cards=DB.cards.filter(c=>c.deckId!==deck.id);reindex();DB.decks=DB.decks.filter(x=>x.id!==deck.id);save();renderSide();location.hash='#words';toast('Набор удалён')}};
+  $('#dm-del',el).onclick=async()=>{const n=countIn(deck.id);m.close();if(await confirmBox('Удалить набор?',`«${deck.name}» и ${nCards(n)} в нём будут удалены. Это нельзя отменить, если нет резервной копии.`)){gone([deck.id,...scopeCards(deck.id).map(c=>c.id)]);DB.cards=DB.cards.filter(c=>c.deckId!==deck.id);reindex();DB.decks=DB.decks.filter(x=>x.id!==deck.id);save();renderSide();location.hash='#words';toast('Набор удалён')}};
   $('#dm-reset',el).onclick=async()=>{m.close();if(await confirmBox('Сбросить прогресс?','Все карточки набора снова станут новыми, интервалы повторения обнулятся. Сами слова останутся.','Сбросить')){scopeCards(deck.id).forEach(c=>{c.srs=newSrs();c.stats={ok:0,bad:0}});save();renderSide();route();toast('Прогресс сброшен')}};
  }
 }
@@ -5848,7 +5937,7 @@ function delVerb(inf){const d=verbDeck(),c=d&&DB.cards.find(c=>c.deckId===d.id&&
 /* ============ связь с приложением ============ */
 const VIEWS={deck:viewDeck,flash:viewFlash,learn:viewLearn,test:viewTest,spell:viewSpell,match:viewMatch};
 const parse=h=>{const m=h.match(/^(deck|flash|learn|test|spell|match)-([a-z0-9]+)$/i);return m&&(deckById(m[2])||(m[1]==='learn'&&m[2]==='all'))?m:null};
-const sig=s=>s?[s.decks.length,s.cards.length,s.cards.reduce((a,c)=>a+(c.srs?.reps||0),0),JSON.stringify(s.log?.[dayKey()]||0)].join('|'):'';
+const sig=s=>s?[s.decks.length,s.cards.length,s.cards.reduce((a,c)=>a+(c.srs?.reps||0),0),JSON.stringify(s.log?.[dayKey()]||0),s.mark||''].join('|'):'';
 return{ready:false,
  async init(){await Store.init();const s=await Store.get();DB=migrate(s||defaults());reindex();this.ready=true},
  /* если Мнемо открыто рядом, подхватываем его изменения */
@@ -5860,28 +5949,11 @@ return{ready:false,
  day:k=>{const L=DB&&DB.log[k];return L?L.n+L.a:0},
  decks:()=>DB?DB.decks:[],countIn,deckTile,todayBox,wire,newTile,addReady,addVerbs,delVerb,hasVerb,importModal,
  get set(){return DB.settings},save,flush,
-/* для облака: наборы, карточки, дни и настройки по отдельности, чтобы правки и удаления с разных устройств сводились верно */
- pack(){if(!this.ready)return null;const o={};DB.decks.forEach((d,i)=>o['d:'+d.id]={...d});DB.cards.forEach(c=>o['c:'+c.id]=c);for(const k in DB.log)o['l:'+k]=DB.log[k];const st={...DB.settings};delete st.lastBackup;o.set=st;return DB.decks.length||DB.cards.length||Object.keys(DB.log).length||Acc.base.get('sakura-words')?{v:1,o}:null},
- hashes:p=>Acc.hashes(p.o),
- async unpack(p,B){if(saveT)await flush();const R=p.o,L=(this.pack()||{o:{}}).o,before=Acc.canon(L);
-  /* одинаковые наборы и карточки, добавленные на двух устройствах отдельно, считаются одной записью */
-  const known=B||{},nm=d=>String(d.name||'').trim().toLowerCase(),rd={},rc={},dm={};
-  for(const k in R)if(k[0]==='d'&&!(k in L))rd[nm(R[k])]=k;
-  for(const k in L)if(k[0]==='d'&&!(k in R)&&!(k in known)&&rd[nm(L[k])]){dm[k.slice(2)]=rd[nm(L[k])].slice(2);L[rd[nm(L[k])]]=R[rd[nm(L[k])]];delete L[k]}
-  const ck=c=>c.deckId+'|'+norm(c.front)+'|'+norm(c.back),best=(a,b)=>{const m=(b.srs?.reps||0)>(a.srs?.reps||0)?b:a,x=m===a?b:a;return{...m,note:m.note||x.note||'',frontImg:m.frontImg||x.frontImg||'',backImg:m.backImg||x.backImg||'',starred:!!(m.starred||x.starred)}};
-  for(const k in L)if(k[0]==='c'&&dm[L[k].deckId])L[k]={...L[k],deckId:dm[L[k].deckId]};
-  for(const k in R)if(k[0]==='c'&&!(k in L)&&!(k in known))rc[ck(R[k])]=k;
-  for(const k in L)if(k[0]==='c'&&!(k in R)&&!(k in known)){const q=rc[ck(L[k])];if(q){L[q]={...best(L[k],R[q]),id:R[q].id};delete L[k]}}
-  if(!B&&R.set)L.set=R.set;
-  const{out}=Acc.three(B,L,R,(l,r)=>'front'in l&&'front'in r?best(l,r):'n'in l&&'a'in l?(r.n+r.a>l.n+l.a?r:l):l);
-  const nd={v:1,decks:[],cards:[],log:{},settings:{...DB.settings,...out.set,lastBackup:DB.settings.lastBackup}};for(const k in out){if(k[0]==='d')nd.decks.push(out[k]);else if(k.startsWith('c:'))nd.cards.push(out[k]);else if(k.startsWith('l:'))nd.log[k.slice(2)]=out[k]}
-  const ids=new Set(nd.decks.map(d=>d.id));nd.cards=nd.cards.filter(c=>ids.has(c.deckId));
-  /* порядок как был здесь, новое в конец */
-  const po=new Map(DB.decks.map((d,i)=>[dm[d.id]||d.id,i])),pc=new Map(DB.cards.map((c,i)=>[c.id,i])),by=(m)=>(a,b)=>(m.get(a.id)??1e9)-(m.get(b.id)??1e9)||(a.created||0)-(b.created||0)||(a.id<b.id?-1:1);nd.decks.sort(by(po));nd.cards.sort(by(pc));
-  const old=DB;/* карточка на экране должна остаться тем же объектом */nd.cards=nd.cards.map(c=>{const e=CI.get(c.id);if(!e||e===c)return c;for(const k in e)if(!(k in c))delete e[k];return Object.assign(e,c)});DB=migrate(nd);reindex();const ch=Acc.canon((this.pack()||{}).o||{})!==before;if(!ch){DB=old;reindex();return false}sync=true;try{await flush()}finally{sync=false}return true},
+make:{deck:makeDeck,card:makeCard},pending:()=>!!saveT,
+ async commit(){reindex();sync=true;try{await flush()}finally{sync=false}},
  dump:()=>DB,lastBackup:()=>DB.settings.lastBackup,markBackup(){DB.settings.lastBackup=Date.now();save()},
- merge:mergeData,async replace(j){DB=migrate({decks:j.decks,cards:j.cards,log:j.log,settings:j.settings,v:1});reindex();await flush()},
- async wipe(){DB=defaults();reindex();await flush()}}
+ merge:mergeData,async replace(j){const old=[...DB.decks,...DB.cards].map(x=>x.id),was=DB.gone;DB=migrate({decks:j.decks,cards:j.cards,log:j.log,settings:j.settings,v:1,re:Date.now()});const has=new Set([...DB.decks,...DB.cards].map(x=>x.id));DB.gone={...was};gone(old.filter(i=>!has.has(i)));reindex();await flush()},
+ async wipe(){const old=[...DB.decks,...DB.cards].map(x=>x.id),was=DB.gone;DB=defaults();DB.gone={...was};gone(old);reindex();await flush()}}
 })();
 
 /* ============ DELF A1, A2, B1, B2 ============ */
@@ -6395,6 +6467,66 @@ function view(h,m){const r=h.match(/^media(?:-([ab][12])(?:-(livre|cahier|guide|
 const sync=h=>{const D=dock(),v=/^media-[ab][12]-v\d/.test(h);if(!D||!cur())return;D.hidden=v;document.body.classList.toggle('docked',!v)};
 return{view,pause,sync}})();
 
+/* ============ СИНХРОНИЗАЦИЯ ============
+   Вход и облако в acct.js, слияние в synccore.js. Здесь: когда читать и писать и как показать новое. */
+const Sync=(()=>{const S=SyncCore;let t,err='',st='off',busy=false,again=false,pend=false,X=null,v1=null,v2=null,l1='',l2='',uid='',applying=false;const on=()=>Acc.ready&&Acc.on();
+/* служебная память: какая запись когда менялась. Лежит отдельно от слов. again: память пропала, но устройство уже синхронизировалось */
+let idb=null;const kv=async(m,f)=>{const d=await(idb=idb||new Promise((ok,no)=>{const r=indexedDB.open('sakura-sync',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)}));return new Promise((ok,no)=>{const x=d.transaction('kv',m),r=f(x.objectStore('kv'));x.oncomplete=()=>ok(r&&r.result);x.onerror=x.onabort=()=>no(x.error)})};
+const known=()=>{try{return!!localStorage.getItem('sakura-dev')}catch(e){return false}},dev=()=>{let d='';try{d=localStorage.getItem('sakura-dev')||'';if(!d)localStorage.setItem('sakura-dev',d=Date.now().toString(36)+Math.random().toString(36).slice(2,7))}catch(e){}return d||'x'};
+const loadX=async()=>{let x=null;try{x=await kv('readonly',s=>s.get('meta'))}catch(e){x=X}X=x&&x.M?x:{M:S.newMeta(),again:known()}},saveX=async()=>{try{await kv('readwrite',s=>s.put(X,'meta'))}catch(e){}};
+/* пока идёт занятие, экзамен или пишется текст, данные под ними не меняются: новое появится после */
+const here=()=>location.hash.slice(1)||'home',typing=()=>{const f=document.activeElement;return!!f&&/^(INPUT|TEXTAREA|SELECT)$/.test(f.tagName)};
+const idle=()=>!RUN&&!Delf.inS()&&!$('.modal-back')&&/^(home|words|verbs|mistakes|rules|options|find|media.*|deck-.*|t-.*|delf(-[ab][12])?(-u\d+|-g.*|-v.*|-e)?)$/.test(here())&&(!typing()||here()==='options');
+const redraw=sets=>{const h=here();if(/^(home|verbs|words|mistakes|deck-.*|delf(-[ab][12])?(-u\d+|-g|-v|-e)?)$/.test(h)||sets&&h==='options'&&!typing()){const y=scrollY;route();scrollTo(0,y)}else renderSide()};
+const label=()=>({off:'Войти',sync:'Сохраняю…',ok:pend?'Сохранено. Новое с других устройств появится после занятия':'Сохранено в облаке',err})[st];
+const set=s=>{st=s;const x=$('#acst');if(x)x.textContent=label()};
+/* первая версия облака хранила прогресс и слова в другом виде, её тоже понимаем */
+const cl=x=>JSON.parse(JSON.stringify(x)),mine=s=>S.canon({...s,theme:0})!==S.canon({...fresh0().set,theme:0}),nums=x=>Object.fromEntries(['n','ok','fast'].filter(k=>x[k]).map(k=>[k,x[k]]));
+const inP=d=>{if(!d||d.v===2&&d.db)return d||null;const db={...d};delete db.log;if(!db.sts&&db.set&&mine({...fresh0().set,...db.set}))db.sts=db.ts||1;return{db,l:Object.keys(d.log||{}).length?{0:Object.fromEntries(Object.entries(d.log).map(([k,x])=>[k,nums(x)]))}:{},rst:d.wiped||0}};
+const inW=d=>{if(!d||d.v===2)return d||null;const o=d.o||{},db={decks:[],cards:[],log:{},settings:{newPerDay:20,ttsRate:.95,...o.set}};for(const k in o){if(k.startsWith('d:'))db.decks.push(o[k]);else if(k.startsWith('c:'))db.cards.push(o[k]);else if(k.startsWith('l:'))db.log[k.slice(2)]=o[k]}return S.stampWords(db,S.newMeta(),'0',Date.now())};
+/* один проход: прочитать облако, слить со своим, показать, записать обратно */
+async function pass(){for(let k=0;k<6;k++){if(!on())return;if(uid!==Acc.uid()){uid=Acc.uid();v1=v2=null;l1=l2='';pend=false}
+  if(!Words.ready)throw new Acc.AErr('База слов ещё открывается','busy');await loadX();if(Words.pending())await Words.flush();else if(idle())await Words.refresh().catch(()=>{});
+  const[r1,r2]=await Promise.all([Acc.load('sakura',v1),Acc.load('sakura-words',v2)]);if(!on()||uid!==Acc.uid())return;
+  /* дальше без ожиданий: никто не изменит данные между чтением и записью */
+  const can=idle();if(can)try{const j=JSON.parse(localStorage.getItem(KEY));if(j&&(j.ts>DB.ts||j.mark!==DB.mark)){adopt(merge(DB,Object.assign(fresh0(),j)));DB.mark=j.mark}}catch(e){}
+  const now=Date.now(),wd=Words.dump(),M=X.M,lt=DB.set.theme,own=mine(DB.set),badP=(M.pl||X.again)&&!(M.pm&&DB.mark===M.pm),badW=(M.wl||X.again)&&!(M.wm&&wd.mark===M.wm);
+  /* память приложения не та, что была после прошлого обмена (стёр браузер, заменили копией): сверяемся с облаком целиком */
+  if(badP&&r1.same||badW&&r2.same){if(badP)v1=null;if(badW)v2=null;continue}
+  const RP=r1.same?null:inP(r1.data),RW=r2.same?null:inW(r2.data);
+  if(badP)S.seed(M,'pl',DB.log,S.mergeLog(M.pl&&M.pl.all,RP&&RP.l),dev());if(badW)S.seed(M,'wl',wd.log,S.mergeLog(M.wl&&M.wl.all,RW&&RW.l),dev());if(X.again){M.rst=DB.wiped||0;delete X.again}
+  let W=S.stampWords(wd,M,dev(),now,!badW),P=S.stampSak(DB,M,dev(),now,own);
+  let chW=false,chP=false,chS=false;
+  if(!r1.same){v1=r1.ver;l1=r1.data?S.canon(r1.data):''}if(!r2.same){v2=r2.ver;l2=r2.data?S.canon(r2.data):''}
+  if(RW)W=S.mergeWords(W,RW);if(RP)P=S.mergeSak(P,RP);
+  if((RP||RW)&&!can)pend=true;
+  if((RP||RW)&&can){pend=false;applying=true;try{
+    if(RW)chW=S.applyWords(wd,W,M,Words.make);
+    if(RP){const so=DB.set,sw=S.canon(so),bk=DB.backup,L=DB.log,was=S.canon({...DB,log:0,mark:0}),mk0=DB.mark;adopt(cl({...P.db,log:{}}));
+      /* на объект настроек смотрит открытая страница, поэтому он остаётся тем же; оформление у каждого устройства своё */
+      DB.set=Object.assign(so,DB.set,{theme:lt});chS=sw!==S.canon(so);if(bk)DB.backup=bk;if(mk0)DB.mark=mk0;
+      M.rst=DB.wiped||0;S.applyLog(DB,M,'pl',P.l,{n:0,ok:0,fast:0});M.ph=S.h53(S.canon({...DB.set,theme:0}));M.k={};for(const s of['ex','txt'])for(const i in DB.delf[s]||{})M.k[s+'/'+i]=S.h53(S.canon(DB.delf[s][i]));
+      chP=was!==S.canon({...DB,log:0,mark:0})||S.canon(L)!==S.canon(DB.log)}
+  }finally{applying=false}}
+  /* метка «это состояние после обмена». Служебная память пишется раньше слов, поэтому прерванная запись видна по разным меткам */
+  const nm=()=>now.toString(36)+Math.random().toString(36).slice(2,6),mkW=can&&(chW||badW||!M.wm),mkP=can&&(chP||badP||!M.pm);if(mkW)M.wm=wd.mark=nm();if(mkP){M.pm=DB.mark=nm();try{localStorage.setItem(KEY,JSON.stringify(DB))}catch(e){}}
+  const o1=cl({v:2,...P}),o2=cl({v:2,...W});if(o1.db.set)o1.db.set.theme='light';delete o1.db.backup;const c1=S.canon(o1),c2=S.canon(o2),used=DB.ts>0,has=wd.decks.length>0||Object.keys(wd.log).length>0;
+  await saveX();if(mkW)await Words.commit();if(chW||chP){applyTheme();if(idle())redraw(chS)}
+  let clash=false;
+  if((used||l1)&&c1!==l1){const v=await Acc.save('sakura',o1,v1);if(v){v1=v;l1=c1}else{v1=null;clash=true}}
+  if((has||l2)&&c2!==l2){const v=await Acc.save('sakura-words',o2,v2);if(v){v2=v;l2=c2}else{v2=null;clash=true}}
+  if(pend)v1=v2=null;/* чужое ещё не показано: в следующий раз прочитать снова */
+  if(!clash)return;await new Promise(z=>setTimeout(z,300+Math.random()*900))}
+  throw new Acc.AErr('Облако занято, повторю позже','busy')}
+async function run(){if(!on())return false;if(busy){again=true;return false}busy=true;set('sync');let ok=false;try{await(navigator.locks?navigator.locks.request('sakura-sync',pass):pass());ok=on();set(ok?'ok':'off')}catch(e){if(!(e instanceof Acc.AErr))console.warn(e);err=e instanceof Acc.AErr?e.message:'Не получилось сохранить в облако';set(on()?'err':'off')}busy=false;if(again){again=false;dirty()}return ok}
+function dirty(){if(!on()||applying)return;clearTimeout(t);t=setTimeout(run,3000)}
+function routed(){if(pend&&on()&&idle()){clearTimeout(t);t=setTimeout(run,400)}}
+function init(){if(!Acc.ready)return;run();document.addEventListener('visibilitychange',()=>run());addEventListener('online',()=>run());setInterval(()=>{if(!document.hidden)run()},60000)}
+function form(h){if(!h)return;if(on()){h.innerHTML=`<h2>Твои данные</h2><p class="muted">Прогресс, ошибки, уроки, DELF и слова сохраняются сами. На другом устройстве войди с тем же логином и паролем, и всё появится там. Без интернета тоже можно заниматься: изменения отправятся позже.</p><p class="muted" id="acst" role="status">${label()}</p><div class="act" style="justify-content:flex-start"><button class="btn primary" data-s>${ic('repeat')}Обновить сейчас</button><button class="btn" data-o>Выйти</button></div>`;$('[data-s]',h).onclick=run;$('[data-o]',h).onclick=()=>{Acc.out();st='off';toast('Готово. Прогресс на этом устройстве остался');form(h)};return}
+  h.innerHTML=`<h2>Вход</h2><p class="muted">Войди, и прогресс и слова будут одинаковыми на телефоне, планшете и компьютере. Логин и пароль те же, что в «Лемонье».</p><form><div class="set-row"><label class="t" for="acm">Логин</label><input type="text" id="acm" name="login" autocomplete="username" autocapitalize="none" spellcheck="false" required></div><div class="set-row"><label class="t" for="acp">Пароль</label><input type="password" id="acp" name="password" autocomplete="current-password" required></div><p role="alert" data-m hidden></p><div class="act" style="justify-content:flex-start"><button class="btn primary" type="submit">Войти</button></div></form>`;
+  const x=$('[data-m]',h);let b=false;$('form',h).onsubmit=async e=>{e.preventDefault();if(b)return;b=true;x.hidden=false;x.textContent='Минутку…';try{await Acc.inn($('#acm',h).value,$('#acp',h).value);const ok=await run();toast(ok?'Вход выполнен, всё сохранено в облаке':err);renderSide();if(h.isConnected)form(h)}catch(q){x.textContent=q instanceof Acc.AErr?q.message:'Что-то пошло не так, попробуй ещё раз'}b=false}}
+return{dirty,routed,init,form,on,run}})();
+
 /* ============ ЗНАЧКИ ============ */
 const I={
  home:'<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
@@ -6444,35 +6576,13 @@ let cloud=null,cloudT;
 function save(){DB.ts=Date.now();try{localStorage.setItem(KEY,JSON.stringify(DB))}catch(e){}
   if(cloud){clearTimeout(cloudT);cloudT=setTimeout(pushCloud,3000)}Sync.dirty()}
 function pushCloud(){if(cloud)cloud.set({json:JSON.stringify(DB)}).catch(()=>{})}
-/* объединение двух копий прогресса, чтобы занятия с разных устройств не терялись */
-function merge(a,b){/* прогресс стёрли на одном из устройств: старый не возвращаем */if((a.wiped||0)!==(b.wiped||0))return(a.wiped||0)>(b.wiped||0)?a:b;const n=a.ts>=b.ts?a:b,o=n===a?b:a,r=JSON.parse(JSON.stringify(n));
-  for(const k in o.top)if(!r.top[k]||(o.top[k].ts||0)>(r.top[k].ts||0))r.top[k]=o.top[k];
-  for(const k in o.miss)if(!r.miss[k]&&o.miss[k].ts>(n.top[o.miss[k].tp]?.ts||0))r.miss[k]=o.miss[k];
-  for(const k in o.log)if(!r.log[k]||o.log[k].n>r.log[k].n)r.log[k]=o.log[k];
-  for(const k in o.best)r.best[k]=Math.max(r.best[k]||0,o.best[k]);
-  for(const k in o.txt)r.txt[k]=Math.max(r.txt[k]||0,o.txt[k]);
-  for(const k in o.seen)r.seen[k]=Math.max(r.seen[k]||0,o.seen[k]);
-  if(o.delf){r.delf=r.delf||{best:{},ex:{},txt:{}};if(!r.delf.lv&&o.delf.lv)r.delf.lv=o.delf.lv;for(const k in o.delf.best)r.delf.best[k]=Math.max(r.delf.best[k]||0,o.delf.best[k]);for(const k of['ex','txt'])for(const i in o.delf[k])if(!r.delf[k][i])r.delf[k][i]=o.delf[k][i];if(o.delf.er){r.delf.er=r.delf.er||{};for(const i in o.delf.er)if(!r.delf.er[i]||r.delf.er[i].t<o.delf.er[i].t)r.delf.er[i]=o.delf.er[i]}}return r}
+const merge=SyncCore.mergeDB;
 async function initCloud(){try{if(!window.claude?.use)return;const[db,user]=await Promise.all([claude.use('db'),claude.use('user')]);if(!db||!user)return;const id=await user.id();if(!id)return;
   const doc=db.doc('data/users/'+id+'/progress'),s=await doc.get();if(s.metadata?.fromCache&&!s.exists)return;
   if(s.exists){const j=JSON.parse(s.data().json);const before=JSON.stringify(DB);adopt(merge(DB,Object.assign(fresh0(),j)));if(JSON.stringify(DB)!==before){try{localStorage.setItem(KEY,JSON.stringify(DB))}catch(e){}applyTheme();if(!RUN)route()}}
   cloud=doc;if(DB.ts)pushCloud();
   const wd=db.doc('data/users/'+id+'/words'),w=await wd.get();let last='';if(w.exists){const r=Words.merge(JSON.parse(w.data().json));if((r.added||r.upd)&&!RUN&&/^(home|words)?$/.test(location.hash.slice(1)))route()}
   setInterval(()=>{if(!Words.count())return;const s=JSON.stringify(Words.dump());if(s!==last){last=s;wd.set({json:s}).catch(()=>{})}},20000)}catch(e){}}
-/* аккаунт: прогресс и слова одинаковы на всех устройствах. Прогресс и слова идут разными каналами, слова могут быть большими из-за картинок */
-const Sync=(()=>{let t,err='',st='off',at=0,busy=false,again=false,cp,cw;const on=()=>Acc.ready&&Acc.on();
-  const chP=()=>cp||(cp=Acc.channel('sakura',{get:()=>DB.ts?DB:null,put(R,first){const b=Acc.canon(DB),j=Object.assign(fresh0(),R),m=merge(DB,j);if(first&&!DB.wiped)m.set=Object.assign({},DB.set,j.set);adopt(m);const ch=Acc.canon(DB)!==b;if(ch){try{localStorage.setItem(KEY,JSON.stringify(DB))}catch(e){}applyTheme()}return ch}}));
-  const chW=()=>cw||(cw=Acc.channel('sakura-words',{get:()=>Words.pack(),put:(R,first)=>Words.unpack(R,Acc.base.get('sakura-words')),done:d=>d&&Acc.base.set('sakura-words',Words.hashes(d))}));
-  const quiet=()=>!RUN&&!$('.modal-back')&&/^(home|verbs|words|mistakes|delf(-[ab][12])?)?$/.test(location.hash.slice(1))&&!$$('#main input,#main textarea').some(x=>x.value&&x.type!=='checkbox');
-  const label=()=>({off:'Войти',sync:'Сохраняю…',ok:'Сохранено в облаке',err})[st];
-  const set=s=>{st=s;const x=$('#acst');if(x)x.textContent=label()};
-  async function run(){if(!on())return false;if(busy){again=true;return false}busy=true;set('sync');let ok=false;try{const a=await chP()();let b=false;if(Words.ready)b=await chW()();at=Date.now();set('ok');ok=true;if((a||b)&&quiet())route()}catch(e){err=e instanceof Acc.AErr?e.message:'Не получилось сохранить в облако';set(on()?'err':'off')}busy=false;if(again){again=false;dirty()}return ok}
-  function dirty(){if(!on())return;clearTimeout(t);t=setTimeout(run,3000)}
-  function init(){if(!Acc.ready)return;run();document.addEventListener('visibilitychange',()=>run());setInterval(()=>{if(!document.hidden)run()},60000)}
-  function form(h){if(!h)return;if(on()){h.innerHTML=`<h2>Твои данные</h2><p class="muted">Прогресс, ошибки, уроки, DELF и слова сохраняются сами. На другом устройстве войди с тем же логином и паролем, и всё появится там. Без интернета тоже можно заниматься: изменения отправятся позже.</p><p class="muted" id="acst" role="status">${label()}</p><div class="act" style="justify-content:flex-start"><button class="btn primary" data-s>${ic('repeat')}Обновить сейчас</button><button class="btn" data-o>Выйти</button></div>`;$('[data-s]',h).onclick=run;$('[data-o]',h).onclick=()=>{Acc.out();st='off';toast('Готово. Прогресс на этом устройстве остался');form(h)};return}
-    h.innerHTML=`<h2>Вход</h2><p class="muted">Войди, и прогресс и слова будут одинаковыми на телефоне, планшете и компьютере. Логин и пароль те же, что в «Лемонье».</p><form><div class="set-row"><label class="t" for="acm">Логин</label><input type="text" id="acm" name="login" autocomplete="username" autocapitalize="none" spellcheck="false" required></div><div class="set-row"><label class="t" for="acp">Пароль</label><input type="password" id="acp" name="password" autocomplete="current-password" required></div><p role="alert" data-m hidden></p><div class="act" style="justify-content:flex-start"><button class="btn primary" type="submit">Войти</button></div></form>`;
-    const x=$('[data-m]',h);let b=false;$('form',h).onsubmit=async e=>{e.preventDefault();if(b)return;b=true;x.hidden=false;x.textContent='Минутку…';try{await Acc.inn($('#acm',h).value,$('#acp',h).value);const ok=await run();toast(ok?'Вход выполнен, всё сохранено в облаке':err);renderSide();if(h.isConnected)form(h)}catch(q){x.textContent=q instanceof Acc.AErr?q.message:'Что-то пошло не так, попробуй ещё раз'}b=false}}
-  return{dirty,init,form,on,run}})();
 const log=()=>DB.log[dayKey()]||(DB.log[dayKey()]={n:0,ok:0,fast:0});
 const level=id=>{const s=DB.top[id]?.s||0;return s>=88?5:s>=70?4:s>=50?3:s>=28?2:s>=10?1:0};
 const LVL=['ещё бутон','первый лепесток','раскрывается','почти цветок','распустился','на автомате'];
@@ -6481,7 +6591,7 @@ function score(id,r,fast,w=1){if(!id)return;const t=DB.top[id]||(DB.top[id]={s:0
 function count(r,fast){const l=log();l.n++;if(r===1)l.ok++;if(fast&&r===1)l.fast++}
 const BOX=[0,1,3,7,14];
 function missed(it,u){DB.miss[it.id]={due:Date.now(),box:0,ts:Date.now(),u:String(u||'').slice(0,60),tp:topicOf(it)}}
-function mastered(it){const m=DB.miss[it.id];if(!m)return;m.box++;if(m.box>=BOX.length)delete DB.miss[it.id];else m.due=Date.now()+BOX[m.box]*DAY-36e5*4}
+function mastered(it){const m=DB.miss[it.id];if(!m)return;m.box++;m.t2=Date.now();if(m.box>=BOX.length){delete DB.miss[it.id];const g=DB.mg=DB.mg||{};g[it.id]=Date.now();for(const k in g)if(g[k]<Date.now()-90*DAY)delete g[k]}else m.due=Date.now()+BOX[m.box]*DAY-36e5*4}
 const missList=()=>Object.entries(DB.miss).map(([id,m])=>({id,...m,it:itemById(id)})).filter(x=>x.it).sort((a,b)=>a.due-b.due);
 const dueList=()=>missList().filter(m=>m.due<=Date.now());
 /* день складывается из глаголов и слов */
@@ -6528,7 +6638,7 @@ function restoreFile(){const i=document.createElement('input');i.type='file';i.a
   const vb=j&&j.verbs&&j.verbs.top?j.verbs:null,wd=j&&Array.isArray(j.decks)&&Array.isArray(j.cards);if(!vb&&!wd)return toast('В файле нет ни слов, ни прогресса');
   const m=modal(`<h2>${j.app==='mnemo'?'Копия из Мнемо':'Копия Сакуры'}</h2><p>В файле: ${[wd?`${j.decks.length} ${pl(j.decks.length,'набор','набора','наборов')} и ${j.cards.length} ${pl(j.cards.length,'карточка','карточки','карточек')}`:'',vb?'прогресс по глаголам':''].filter(Boolean).join(', ')}.</p><p class="muted">Одинаковые карточки не задвоятся, останется та, где повторений больше.</p><div class="m-foot"><button class="btn bad" id="rs-r" style="margin-right:auto">Заменить всё</button><button class="btn" data-x>Отмена</button><button class="btn primary" id="rs-m">Добавить</button></div>`);
   $('#rs-m').focus();$('#rs-m').onclick=()=>{let t='Прогресс загружен';if(vb){adopt(merge(DB,Object.assign(fresh0(),vb)));save()}if(wd)t=Words.merge(j).text;m.close();applyTheme();go('words');toast(t)};
-  $('#rs-r').onclick=()=>{m.close();const q=modal(`<h2>Заменить всё?</h2><p>То, что есть сейчас, исчезнет, останется только содержимое копии.</p><div class="m-foot"><button class="btn" data-x>Отмена</button><button class="btn bad" id="yes">Заменить</button></div>`);$('#yes').onclick=async()=>{if(vb){adopt(vb);save()}if(wd)await Words.replace(j);q.close();applyTheme();go('words');toast('Копия восстановлена')}}};i.click()}
+  $('#rs-r').onclick=()=>{m.close();const q=modal(`<h2>Заменить всё?</h2><p>То, что есть сейчас, исчезнет, останется только содержимое копии.</p><div class="m-foot"><button class="btn" data-x>Отмена</button><button class="btn bad" id="yes">Заменить</button></div>`);$('#yes').onclick=async()=>{if(vb){adopt(vb);DB.wiped=Date.now();save()}if(wd)await Words.replace(j);q.close();applyTheme();go('words');toast('Копия восстановлена')}}};i.click()}
 
 /* ============ НАВИГАЦИЯ ============ */
 let RUN=null,keyH=null,stopT=null;
@@ -6557,7 +6667,7 @@ function route(){const h=location.hash.slice(1)||'home';if(h!=='run')RUN=null;cl
   else if(h.startsWith('text-')&&STORY[h.slice(5)])viewText(m,TEXTS.find(t=>t.id===h.slice(5)));
   else if(h.startsWith('fast-')&&FAST[h.slice(5)])FAST[h.slice(5)].go(m);
   else{m.className='';viewHome(m)}
-  renderSide();Media.sync(h)}
+  renderSide();Media.sync(h);Sync.routed()}
 addEventListener('hashchange',route);
 /* занятие по уроку живёт на том же адресе, что и урок: «назад» и ссылки «К уроку» возвращают на страницу урока */
 addEventListener('popstate',()=>{if(Delf.inS())route()});
