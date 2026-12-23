@@ -1,0 +1,1 @@
+Готовые записи фраз для Сакуры. Синтез речи Piper (https://github.com/OHF-Voice/piper1-gpl), голоса fr_FR-siwis-medium (CC BY 4.0) и fr_FR-upmc-medium (CC BY-SA 4.0): https://huggingface.co/rhasspy/piper-voices/tree/main/fr/fr_FR
