@@ -4950,26 +4950,26 @@ function diffHTML(inp,target){const a=[...inp.trim()],b=[...target],m=a.length,n
   const o=[];let i=m,j=n;while(i||j){if(i&&j&&d[i][j]===d[i-1][j-1]+(eq(a[i-1],b[j-1])?0:1)){o.unshift([eq(a[i-1],b[j-1])?'ok':'sub',a[i-1]]);i--;j--}else if(i&&d[i][j]===d[i-1][j]+1){o.unshift(['ext',a[i-1]]);i--}else{o.unshift(['miss',b[j-1]===' '?'␣':'·']);j--}}
   return'<span class="diff">'+o.map(([c,x])=>`<span class="${c}">${x===' '?' ':esc(x)}</span>`).join('')+'</span>'}
 
-/* ---------- вход и синхронизация: Firebase, каждый аккаунт видит только свои записи ---------- */
+/* ---------- вход и синхронизация: Firebase, единственный аккаунт Саши; остальным база отказывает ---------- */
 const Acc=(()=>{
-const CFG={key:'AIzaSyDnydnoeA0JoJMyP3FeiT8Air1yE32CF4g',project:'sasha-lessons'},SK='sasha-account';
+const CFG={key:'AIzaSyDnydnoeA0JoJMyP3FeiT8Air1yE32CF4g',project:'sasha-lessons'},SK='sasha-account',LOGIN='sasha',MAIL=LOGIN+'@'+CFG.project+'.firebaseapp.com';
 const ID='https://identitytoolkit.googleapis.com/v1/accounts:',TK='https://securetoken.googleapis.com/v1/token',FS='https://firestore.googleapis.com/v1/';
 const ROOT=`projects/${CFG.project}/databases/(default)/documents`,PART=9e5,MAXP=9;
 let mem=null;const read=()=>{try{return JSON.parse(localStorage.getItem(SK)||'null')}catch(e){return mem}},keep=s=>{mem=s;try{s?localStorage.setItem(SK,JSON.stringify(s)):localStorage.removeItem(SK)}catch(e){}};
-const MSG={EMAIL_EXISTS:'Такая почта уже зарегистрирована. Нажми «Войти»',INVALID_EMAIL:'Проверь адрес почты',MISSING_EMAIL:'Впиши почту',MISSING_PASSWORD:'Впиши пароль',INVALID_LOGIN_CREDENTIALS:'Почта или пароль не подходят',INVALID_PASSWORD:'Почта или пароль не подходят',EMAIL_NOT_FOUND:'Почта или пароль не подходят',WEAK_PASSWORD:'Пароль слишком простой: нужно не меньше 8 знаков',PASSWORD_DOES_NOT_MEET_REQUIREMENTS:'Пароль слишком простой: нужно не меньше 8 знаков',TOO_MANY_ATTEMPTS_TRY_LATER:'Слишком много попыток. Подожди немного',USER_DISABLED:'Этот аккаунт отключён',ADMIN_ONLY_OPERATION:'Новые аккаунты сейчас не создаются'};
+const MSG={EMAIL_EXISTS:'Вход для Саши уже создан',INVALID_EMAIL:'Проверь логин',MISSING_PASSWORD:'Впиши пароль',INVALID_LOGIN_CREDENTIALS:'Логин или пароль не подходят',INVALID_PASSWORD:'Логин или пароль не подходят',EMAIL_NOT_FOUND:'Логин или пароль не подходят',TOO_MANY_ATTEMPTS_TRY_LATER:'Слишком много попыток. Подожди немного',USER_DISABLED:'Этот вход отключён',ADMIN_ONLY_OPERATION:'Новые входы создавать нельзя',OPERATION_NOT_ALLOWED:'Новые входы создавать нельзя'};
 class AErr extends Error{constructor(m,c){super(m);this.code=c}}
 const net=async(u,o)=>{try{return await fetch(u,{cache:'no-store',...o})}catch(e){throw new AErr('Нет интернета, всё сохранено на этом устройстве','net')}};
 async function id(m,b){const r=await net(ID+m+'?key='+CFG.key,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)}),j=await r.json().catch(()=>({}));if(!r.ok){const c=String(j.error?.message||'').split(/[ :]/)[0];throw new AErr(MSG[c]||'Не получилось войти. Попробуй ещё раз чуть позже',c)}return j}
 const enter=(j,email)=>{keep({uid:j.localId,email:j.email||email,rt:j.refreshToken,t:j.idToken,exp:Date.now()+(+j.expiresIn-120)*1e3})};
 let ref=null;
-async function token(force){const s=read();if(!s)throw new AErr('Войди в аккаунт','out');if(!force&&s.exp>Date.now())return s.t;
+async function token(force){const s=read();if(!s)throw new AErr('Нужно войти','out');if(!force&&s.exp>Date.now())return s.t;
   return ref||(ref=(async()=>{const r=await net(TK+'?key='+CFG.key,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'grant_type=refresh_token&refresh_token='+encodeURIComponent(s.rt)}),j=await r.json().catch(()=>({}));
     if(!r.ok){if(r.status===400||r.status===403){keep(null);throw new AErr('Нужно войти ещё раз','out')}throw new AErr('Облако временно недоступно','srv')}
     keep({...s,t:j.id_token,rt:j.refresh_token,exp:Date.now()+(+j.expires_in-120)*1e3});return j.id_token})().finally(()=>ref=null))}
 async function fs(path,o={},again){const t=await token(again),r=await net(FS+path,{...o,headers:{Authorization:'Bearer '+t,...(o.body?{'Content-Type':'application/json'}:{})}});if(r.status===401&&!again)return fs(path,o,1);return r}
 const b64=u=>{let b='';for(let i=0;i<u.length;i+=32768)b+=String.fromCharCode(...u.subarray(i,i+32768));return btoa(b)},un64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
 const pipe=async(u,S)=>new Uint8Array(await new Response(new Blob([u]).stream().pipeThrough(S)).arrayBuffer());
-const doc=app=>`${ROOT}/users/${read().uid}/apps/${app}`;
+const doc=app=>`${ROOT}/users/${LOGIN}/apps/${app}`;
 /* версия документа: если не изменилась, данные заново не скачиваются */
 async function load(app,known){const D=doc(app);for(let k=0;k<3;k++){const m=await fs(D);if(m.status===404)return{ver:null,data:null};if(!m.ok)throw new AErr('Облако ответило ошибкой '+m.status,'srv');
     const j=await m.json();if(known&&known===j.updateTime)return{ver:known,same:true};const n=+j.fields.n.integerValue,rev=j.fields.rev.stringValue;
@@ -4989,7 +4989,7 @@ async function save(app,data,ver){const D=doc(app);let u=new TextEncoder().encod
   throw new AErr(r.status===429?'Дневной лимит облака исчерпан, сохраню завтра':'Не сохранилось: ошибка '+r.status,'srv')}
 /* одинаковые данные дают одинаковую строку, в каком бы порядке ни шли ключи */
 const canon=v=>JSON.stringify(v,(k,x)=>x&&typeof x==='object'&&!Array.isArray(x)?Object.fromEntries(Object.keys(x).sort().map(q=>[q,x[q]])):x);
-const mail=s=>String(s||'').trim();
+const mail=s=>/^(sasha|саша)$/i.test(String(s||'').trim())?MAIL:'';
 /* sync: get() отдаёт данные, put(remote,first) объединяет их с местными и возвращает true, если на экране что-то поменялось */
 function channel(app,{get,put,done}){let ver=null,last='',uid='',run=null;
   const go=async()=>{const s=read();if(!s)return false;if(uid!==s.uid){uid=s.uid;ver=null;last=''}let ch=false;
@@ -5007,10 +5007,10 @@ function three(B,L,R,both=(l,r)=>l){const out={};let changed=false;B=B||{};
     if(hl===hr)v=l;else if(hl===b)v=r;else if(hr===b)v=l;else v=l===undefined?r:r===undefined?l:both(l,r);
     if(v!==undefined)out[k]=v;if((v===undefined?undefined:v===l?hl:hash(v))!==hl)changed=true}
   return{out,changed}}
-return{ready:!CFG.key.startsWith('__')&&!window.claude,AErr,canon,channel,three,hashes,base,on:()=>!!read(),email:()=>read()?.email||'',
-  async up(e,p){e=mail(e);if(String(p).length<8)throw new AErr(MSG.WEAK_PASSWORD);enter(await id('signUp',{email:e,password:p,returnSecureToken:true}),e)},
-  async inn(e,p){e=mail(e);enter(await id('signInWithPassword',{email:e,password:p,returnSecureToken:true}),e)},
-  async forgot(e){e=mail(e);if(!e)throw new AErr(MSG.MISSING_EMAIL);try{await id('sendOobCode',{requestType:'PASSWORD_RESET',email:e})}catch(x){if(x.code!=='EMAIL_NOT_FOUND')throw x}},
+return{ready:!CFG.key.startsWith('__')&&!window.claude,AErr,canon,channel,three,hashes,base,on:()=>!!read(),login:LOGIN,
+  async inn(l,p){const e=mail(l);if(!e)throw new AErr(MSG.INVALID_PASSWORD);enter(await id('signInWithPassword',{email:e,password:String(p).trim(),returnSecureToken:true}),e)},
+  /* пароль придумывается здесь, в браузере, показывается один раз и нигде не хранится; само устройство при этом не входит */
+  async create(){const A='abcdefghjkmnpqrstuvwxyz23456789',r=[];while(r.length<12)for(const x of crypto.getRandomValues(new Uint8Array(32)))if(x<A.length*8&&r.length<12)r.push(A[x%A.length]);const p='lemon-'+r.join('').replace(/(.{4})(?=.)/g,'$1-');await id('signUp',{email:MAIL,password:p,returnSecureToken:true});return{login:LOGIN,password:p}},
   out(){keep(null)}}
 })();
 
@@ -6464,17 +6464,14 @@ const Sync=(()=>{let t,err='',st='off',at=0,busy=false,again=false,cp,cw;const o
   const chP=()=>cp||(cp=Acc.channel('sakura',{get:()=>DB.ts?DB:null,put(R,first){const b=Acc.canon(DB),j=Object.assign(fresh0(),R),m=merge(DB,j);if(first&&!DB.wiped)m.set=Object.assign({},DB.set,j.set);adopt(m);const ch=Acc.canon(DB)!==b;if(ch){try{localStorage.setItem(KEY,JSON.stringify(DB))}catch(e){}applyTheme()}return ch}}));
   const chW=()=>cw||(cw=Acc.channel('sakura-words',{get:()=>Words.pack(),put:(R,first)=>Words.unpack(R,Acc.base.get('sakura-words')),done:d=>d&&Acc.base.set('sakura-words',Words.hashes(d))}));
   const quiet=()=>!RUN&&!$('.modal-back')&&/^(home|verbs|words|mistakes|delf(-[ab][12])?)?$/.test(location.hash.slice(1))&&!$$('#main input,#main textarea').some(x=>x.value&&x.type!=='checkbox');
-  const label=()=>({off:'Войти в аккаунт',sync:'Сохраняю…',ok:'Сохранено в облаке',err})[st];
+  const label=()=>({off:'Войти',sync:'Сохраняю…',ok:'Сохранено в облаке',err})[st];
   const set=s=>{st=s;const x=$('#acst');if(x)x.textContent=label()};
   async function run(){if(!on())return false;if(busy){again=true;return false}busy=true;set('sync');let ok=false;try{const a=await chP()();let b=false;if(Words.ready)b=await chW()();at=Date.now();set('ok');ok=true;if((a||b)&&quiet())route()}catch(e){err=e instanceof Acc.AErr?e.message:'Не получилось сохранить в облако';set(on()?'err':'off')}busy=false;if(again){again=false;dirty()}return ok}
   function dirty(){if(!on())return;clearTimeout(t);t=setTimeout(run,3000)}
   function init(){if(!Acc.ready)return;run();document.addEventListener('visibilitychange',()=>run());setInterval(()=>{if(!document.hidden)run()},60000)}
-  function form(h){if(!h)return;if(on()){h.innerHTML=`<h2>Аккаунт</h2><p>Вход выполнен: <b>${esc(Acc.email())}</b></p><p class="muted">Прогресс, ошибки, уроки, DELF и слова сохраняются сами. На другом устройстве войди с той же почтой и паролем, и всё появится там. Без интернета тоже можно заниматься: изменения отправятся позже.</p><p class="muted" id="acst" role="status">${label()}</p><div class="act" style="justify-content:flex-start"><button class="btn primary" data-s>${ic('repeat')}Обновить сейчас</button><button class="btn" data-o>Выйти</button></div>`;$('[data-s]',h).onclick=run;$('[data-o]',h).onclick=()=>{Acc.out();st='off';toast('Готово. Прогресс на этом устройстве остался');form(h)};return}
-    h.innerHTML=`<h2>Аккаунт</h2><p class="muted">Войди, и прогресс и слова будут одинаковыми на телефоне, планшете и компьютере. Данные закрытые, их видно только под этим аккаунтом. Он общий с «Лемоньей».</p><form><div class="set-row"><label class="t" for="acm">Почта</label><input type="email" id="acm" name="email" autocomplete="username" required></div><div class="set-row"><label class="t" for="acp">Пароль<small>Не меньше 8 знаков</small></label><input type="password" id="acp" name="password" autocomplete="current-password" minlength="8" required></div><p role="alert" data-m hidden></p><div class="act" style="justify-content:flex-start"><button class="btn primary" type="submit">Войти</button><button class="btn" type="button" data-n>Создать аккаунт</button><button class="btn" type="button" data-f>Забыла пароль</button></div></form>`;
-    const f=$('form',h),msg=x=>{const p=$('[data-m]',h);p.hidden=!x;p.textContent=x},E=()=>$('#acm',h).value,P=()=>$('#acp',h).value;let b=false;
-    const go1=async g=>{if(b)return;b=true;msg('Минутку…');try{await g()}catch(e){msg(e instanceof Acc.AErr?e.message:'Что-то пошло не так, попробуй ещё раз')}b=false},inn=async()=>{const ok=await run();toast(ok?'Вход выполнен, всё сохранено в облаке':err);renderSide();if(h.isConnected)form(h)};
-    f.onsubmit=e=>{e.preventDefault();go1(async()=>{await Acc.inn(E(),P());await inn()})};$('[data-n]',h).onclick=()=>{if(f.reportValidity())go1(async()=>{await Acc.up(E(),P());await inn()})};
-    $('[data-f]',h).onclick=()=>go1(async()=>{await Acc.forgot(E());msg('Если такой аккаунт есть, на почту придёт письмо со ссылкой для нового пароля. Проверь и папку «Спам».')})}
+  function form(h){if(!h)return;if(on()){h.innerHTML=`<h2>Твои данные</h2><p class="muted">Прогресс, ошибки, уроки, DELF и слова сохраняются сами. На другом устройстве войди с тем же логином и паролем, и всё появится там. Без интернета тоже можно заниматься: изменения отправятся позже.</p><p class="muted" id="acst" role="status">${label()}</p><div class="act" style="justify-content:flex-start"><button class="btn primary" data-s>${ic('repeat')}Обновить сейчас</button><button class="btn" data-o>Выйти</button></div>`;$('[data-s]',h).onclick=run;$('[data-o]',h).onclick=()=>{Acc.out();st='off';toast('Готово. Прогресс на этом устройстве остался');form(h)};return}
+    h.innerHTML=`<h2>Вход</h2><p class="muted">Войди, и прогресс и слова будут одинаковыми на телефоне, планшете и компьютере. Логин и пароль те же, что в «Лемонье».</p><form><div class="set-row"><label class="t" for="acm">Логин</label><input type="text" id="acm" name="login" autocomplete="username" autocapitalize="none" spellcheck="false" required></div><div class="set-row"><label class="t" for="acp">Пароль</label><input type="password" id="acp" name="password" autocomplete="current-password" required></div><p role="alert" data-m hidden></p><div class="act" style="justify-content:flex-start"><button class="btn primary" type="submit">Войти</button></div></form>`;
+    const x=$('[data-m]',h);let b=false;$('form',h).onsubmit=async e=>{e.preventDefault();if(b)return;b=true;x.hidden=false;x.textContent='Минутку…';try{await Acc.inn($('#acm',h).value,$('#acp',h).value);const ok=await run();toast(ok?'Вход выполнен, всё сохранено в облаке':err);renderSide();if(h.isConnected)form(h)}catch(q){x.textContent=q instanceof Acc.AErr?q.message:'Что-то пошло не так, попробуй ещё раз'}b=false}}
   return{dirty,init,form,on,run}})();
 const log=()=>DB.log[dayKey()]||(DB.log[dayKey()]={n:0,ok:0,fast:0});
 const level=id=>{const s=DB.top[id]?.s||0;return s>=88?5:s>=70?4:s>=50?3:s>=28?2:s>=10?1:0};
@@ -6589,7 +6586,7 @@ function viewHome(m){
   // незаконченные темы, с которых удобно продолжить; если их мало, добавляем следующие по порядку
   const tried=TOPICS.filter(t=>DB.top[t.id]&&level(t.id)<5).sort((a,b)=>(DB.top[b.id].ts||0)-(DB.top[a.id].ts||0)).slice(0,3),cont=[...tried,...TOPICS.filter(t=>!DB.top[t.id])].slice(0,3);
   const step=(href,icon,name,text,done,off)=>`<a class="step ${done?'did':''}" href="#${href}"><span class="sic">${ic(done?'check':icon)}</span><span><b>${name}</b><small>${text}</small></span></a>`;
-  m.innerHTML=`<div class="wrap"><header class="home-head hh"><div><p class="date">${cap(ds)}</p><h1 class="display">${gr}${DB.set.name?', '+esc(DB.set.name):''}</h1></div><a class="btn hs" href="#find">${ic('search')}<span>Найти правило или слово</span></a><a class="btn icon mob" href="#options" aria-label="Настройки">${ic('gear')}</a></header>${Acc.ready&&!Sync.on()?`<div class="rulecard" style="margin:0 0 22px"><p style="margin:0 0 12px">Войди в аккаунт, и прогресс будет одинаковым на телефоне и компьютере.</p><a class="btn primary" href="#options">Войти</a></div>`:''}
+  m.innerHTML=`<div class="wrap"><header class="home-head hh"><div><p class="date">${cap(ds)}</p><h1 class="display">${gr}${DB.set.name?', '+esc(DB.set.name):''}</h1></div><a class="btn hs" href="#find">${ic('search')}<span>Найти правило или слово</span></a><a class="btn icon mob" href="#options" aria-label="Настройки">${ic('gear')}</a></header>${Acc.ready&&!Sync.on()?`<div class="rulecard" style="margin:0 0 22px"><p style="margin:0 0 12px">Войди, и прогресс будет одинаковым на телефоне и компьютере.</p><a class="btn primary" href="#options">Войти</a></div>`:''}
   <section class="hero">${branchSVG(open,fr)}${[0,1,2,3,4,5].map(i=>`<svg class="fall" viewBox="-10 -21 20 22" style="left:${30+i*12}%;animation-duration:${9+i*1.7}s;animation-delay:${-i*2.6}s"><path d="${PETAL}"/></svg>`).join('')}
   <div class="hero-txt"><h2>${full?'Ветка в полном цвету':got?`Раскрылось ${open} из ${BLOOMS} цветков`:'Ветка ждёт первых цветов'}</h2><p>${full?`За сегодня ${got} ${pl(got,'ответ','ответа','ответов')}. Можно отдыхать.`:`Бутоны раскрываются от верных ответов и повторённых слов. До полного цвета ${got?'осталось':'нужно'} ${goal-got}.`}</p>
   <a class="btn primary lg" href="#${go1[0]}">${ic(go1[1])}${go1[2]}</a></div></section>
